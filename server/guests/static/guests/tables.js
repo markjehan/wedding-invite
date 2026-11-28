@@ -163,7 +163,9 @@ async function floorPicture(){
 
 /* ---------- The room: a plain floor. Everything on it is put there with the buttons, and can be
    dragged, resized, turned or removed. ---------- */
-const PREFER={stage:[[450,71,0]],dance:[[450,290,0]],bar:[[836,560,90],[64,560,90]],entrance:[[450,998,0],[42,520,90],[858,520,270],[450,42,180]]};
+// Where each piece usually goes: the stage and Poruwa at the head of the room, your own table just in
+// front of it, the dance floor below that, the entrance on the far wall.
+const PREFER={stage:[[450,71,0]],dance:[[450,345,0]],bar:[[836,560,90],[64,560,90]],entrance:[[450,998,0],[42,520,90],[858,520,270],[450,42,180]]};
 const grow=(b,m)=>({x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m});
 const overlap=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
 function tableBox(t){
@@ -689,8 +691,8 @@ function addFeature(kind){
   toast(`${FEAT[kind].name} added${ok?'':' in the middle of the room: drag it into place'}.`);
 }
 function addCouple(){
-  const t={id:'couple',n:0,seats:2,shape:'round',rot:0,x:450,y:160,couple:true};T.push(t);
-  return placeFree(t,tableBox,[[450,160],[450,230],[450,120]]);
+  const t={id:'couple',n:0,seats:2,shape:'round',rot:0,x:450,y:200,couple:true};T.push(t);
+  return placeFree(t,tableBox,[[450,200],[450,260],[450,140]]);
 }
 const ACT={
   view:el=>{
