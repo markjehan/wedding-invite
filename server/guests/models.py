@@ -1,8 +1,20 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
+from django.utils import timezone
 
 from .codes import new_code
 from .phones import normalise_phone
+
+# When guests' links start showing their table: 6.00 am on the wedding morning, Sri Lanka time. The
+# couple can move it on the Tables page.
+REVEAL_AT = datetime(2026, 12, 7, 6, 0, tzinfo=ZoneInfo('Asia/Colombo'))
+
+
+def reveal_default():
+    return REVEAL_AT
 
 
 class Guest(models.Model):
@@ -35,6 +47,13 @@ class Guest(models.Model):
     message = models.TextField(blank=True)
     reply_language = models.CharField(max_length=2, blank=True)
     replied_at = models.DateTimeField(null=True, blank=True)
+
+    # Where they sit, set on the Tables page. table_sent_number is the table their WhatsApp message gave
+    # them (0 for the couple's own table), so a move after it went out can be spotted and sent again.
+    # All three may be empty, so pages from before the tables existed can still add guests.
+    table = models.ForeignKey('Table', null=True, blank=True, on_delete=models.SET_NULL, related_name='guests')
+    table_sent_at = models.DateTimeField(null=True, blank=True)
+    table_sent_number = models.SmallIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ['name']
@@ -107,3 +126,91 @@ class ReplyTo(models.Model):
             errors['everyone'] = 'Keep a main number, so a reply always has somewhere to go.'
         if errors:
             raise ValidationError(errors)
+
+
+class Table(models.Model):
+    """A table in the hall: a round or long table for guests, or the couple's own, where the two of them
+    always sit side by side. Its key is the Tables page's own name for it, so the page can add a table
+    and keep working with it before the server has answered."""
+
+    SHAPES = [('round', 'Round'), ('long', 'Long')]
+
+    key = models.CharField(max_length=24, unique=True)
+    number = models.PositiveSmallIntegerField(default=0, help_text='0 for the couple’s own table.')
+    is_couple = models.BooleanField(default=False)
+    shape = models.CharField(max_length=5, choices=SHAPES, default='round')
+    seats = models.PositiveSmallIntegerField(default=10, help_text='At the couple’s table, the two of them included.')
+    # Where it is on the room plan (900 × 1040), and a long table's turn (0 or 90).
+    x = models.FloatField(null=True, blank=True)
+    y = models.FloatField(null=True, blank=True)
+    turn = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-is_couple', 'number']
+
+    def __str__(self):
+        return 'Naveen & Dulanjani’s table' if self.is_couple else f'Table {self.number}'
+
+
+class RoomItem(models.Model):
+    """Something in the hall that is not a table: the stage and Poruwa, the dance floor, the bar or the entrance."""
+
+    KINDS = [('stage', 'Stage & Poruwa'), ('dance', 'Dance floor'), ('bar', 'Bar'), ('entrance', 'Entrance')]
+
+    key = models.CharField(max_length=24, unique=True)
+    kind = models.CharField(max_length=8, choices=KINDS)
+    x = models.FloatField(default=450)
+    y = models.FloatField(default=520)
+    size = models.FloatField(default=1)
+    turn = models.PositiveSmallIntegerField(default=0)
+
+    def __str__(self):
+        return self.get_kind_display()
+
+
+class TablePlan(models.Model):
+    """The seating plan's settings. There is only ever one.
+
+    version goes up with every saved change to the room or the seating, so two phones working at once
+    never quietly undo each other: a change made on an older version is turned back and the page reloads.
+    """
+
+    reveal_at = models.DateTimeField('tables appear on guests’ links from', default=reveal_default)
+    show_mates = models.BooleanField('guests see who else is at their table', default=True)
+    # Off until the couple confirm the room on the page matches the hall.
+    show_map = models.BooleanField('guests see the room map', default=False)
+    seats_per_table = models.PositiveSmallIntegerField(default=10)
+    # How far apart the round tables are set on the plan; their drawn size follows from it.
+    table_size = models.PositiveSmallIntegerField(default=154)
+    # The hotel's floor plan to trace over, as a picture kept in the database (Vercel keeps no files).
+    floor_image = models.TextField(blank=True)
+    floor_fade = models.FloatField(default=0.35)
+    floor_version = models.PositiveIntegerField(default=0)
+    version = models.PositiveIntegerField(default=0)
+    # When each account last opened the Tables page, so guests who said yes since then are marked New.
+    seen = models.JSONField(default=dict, blank=True)
+
+    def __str__(self):
+        return 'Table plan'
+
+    @classmethod
+    def current(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+    def revealed(self, now=None):
+        return (now or timezone.now()) >= self.reveal_at
+
+
+class TableNote(models.Model):
+    """Something the couple should hear about on the Tables page, such as a guest whose seat came free
+    because they changed their reply to can't come."""
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    text = models.CharField(max_length=300)
+    dismissed = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.text

@@ -35,6 +35,17 @@ were agreed along the way. Read **Working rules** before changing anything.
 
 The footer has *Back to the beginning*, *Replay the opening* and an English | සිංහල switch.
 
+**On the wedding morning** (from 6.00 am on Monday 7 December, or the time the couple choose on the
+Tables page) a guest who said yes also finds **their table** in a card under the welcome: the number
+(or "with Naveen & Dulanjani, at their own table"), the seats kept, who else sits there (names only;
+one switch hides them) and how to find it at the hall: the number stands, the seating board at the
+entrance, the hotel staff. Once the couple confirm the room on their page matches the real hall, the
+card shows a map of the Centrium Ballroom instead, their table in gold with a dotted line from the
+entrance. Their WhatsApp table message links to `#table`, so after the doors they land on the card.
+Before that moment nothing about tables reaches a guest's page. The plain invitation, and a name that
+is not on the list, say to find the table on the seating board at the entrance (from the same moment,
+read from the clock so the plain invitation never touches the database).
+
 ### The three kinds of link
 
 | Link | What happens |
@@ -67,6 +78,23 @@ codes). Nobody can sign up. Live account: `naveen`.
 - **Add from Excel** — preview row by row, nothing changes until **Go ahead**; same number (or else
   same name) updates rather than duplicates. **Download Excel** exports everyone with links and replies.
 - **Where replies go** — the bride's, groom's and main WhatsApp numbers.
+- **Tables** — everyone who said yes, seated at tables:
+  - *Your tables*: how many round tables and seats at each, with a seat check (seats vs people coming
+    vs everyone invited). *Seat everyone for me* fills them, biggest families first, a family never
+    split, each side's guests together. Drag a name onto a table (or tap the name, then the table).
+    The couple's own table, the two of them side by side, is put in on the first visit.
+  - *Build the room*: a plain canvas; buttons add the couple's table, round and long tables, the stage
+    and Poruwa, the dance floor, the bar and the entrance; drag, resize, turn, remove. The hotel's floor
+    plan (a photo or screenshot) can lie behind it to trace. Guests see the map only after *Show guests
+    the map* ("Does this room match the hall?").
+  - *Send table numbers*: when tables appear on guests' links, whether they see tablemates, and a
+    Send button per guest (WhatsApp with their table written; "Moved since sent" offers *Send the change*).
+  - *Downloads*: for the hotel (room plan and every table, to print or save as PDF; also Excel), the A–Z
+    entrance board, the room plan as a picture.
+  - Every change saves at once as the whole plan with a version number; if the other phone saved first,
+    the change is turned back and the page reloads ("That change wasn't saved…"). The page checks for
+    new replies and the other phone's changes every 15 s. A guest who changes to "can't come" (or whose
+    reply the couple clear) leaves their table by themselves, with a note on the page.
 - **Help** page.
 
 The WhatsApp message is deliberately short and English-only (`server/guests/whatsapp.py`):
@@ -92,7 +120,7 @@ Two halves in one repository:
 |---|---|
 | `index.html` | The whole invitation, English wording lives here |
 | `i18n.js` | Sinhala wording (same keys), the language switch and the language page |
-| `invitation.js` | Doors, music, scratch foil, countdown, calendar, RSVP, personal greeting (`?name=`), slideshow |
+| `invitation.js` | Doors, music, scratch foil, countdown, calendar, RSVP, personal greeting (`?name=`), slideshow, the table card on the wedding morning |
 | `invitation.css`, `magnolia.css` | The ivory/champagne-gold look |
 | `language.css` | Language page and Sinhala typefaces |
 | `devices.css` | Per-device tuning; `<html data-device="phone|tablet|laptop|desktop">` is set before first paint |
@@ -118,7 +146,10 @@ in `i18n.js`.
 | `server/guests/views.py` | Serves the invitation with the guest's details written in; saves replies; serves only the invitation's own files (never `.git`, notes, etc.) |
 | `server/guests/names.py` | The `?name=` lookup |
 | `server/guests/dashboard.py` + `server/templates/couple/` + `static/guests/couple.css/.js` | The couple's pages |
-| `server/guests/spreadsheet.py` | Excel in/out |
+| `server/guests/spreadsheet.py` | Excel in/out (the guest download has a Table column) |
+| `server/guests/seating.py` | The seating plan's rules: saving a whole plan (version check), freeing seats, what a guest's page shows about their table, the board's A–Z order |
+| `server/guests/tables.py` + `templates/couple/tables*.html` + `static/guests/tables.js/.css`, `print.css` | The Tables page, its saves and settings, the hotel's list (page and Excel) and the entrance board |
+| `table-map.js` (top folder) | Draws the room: the couple's Tables page and the guest's map use the same drawing |
 | `server/guests/whatsapp.py`, `phones.py`, `codes.py` | Messages, phone tidying, 8-char codes (no look-alike characters) |
 | `server/guests/management/commands/` | `add_guest`, `guests`, `demo_guests`, `reset_two_step` |
 | `server/guests/tests.py`, `tests_admin.py` | Automatic checks |
@@ -233,8 +264,18 @@ Still open:
 - Rotate the Neon database password (it was once pasted in a chat), then check Vercel picks it up.
 - No physical iPhone/Android test of every feature has been recorded beyond the couple's own phones.
 
-Branches: `main` is current. `monogram-arrival` and `music-score` are older working branches
-(behind `main`) and can be ignored.
+**Tables page (29 November 2026):** built and tested on the laptop on the branch `tables`, not on
+`main`, so not live. Its database change only adds (four new lists for the room and the plan, and three
+empty-able columns on each guest), so today's code keeps working on the updated database and Vercel's Instant Rollback stays a
+safe way back. Before it goes live: the site watcher green, a copy of the live database (`pg_dump`
+through the local `postgres:16-alpine` image) and an Excel download, and a check that Vercel's Preview
+deployments cannot reach the live database before the branch is ever pushed (each build runs
+`migrate`). Then one push to `main` at a quiet hour, and a look at the site, a `?name=` link, a code
+link and the Tables page. Still to come from the couple: the hotel's floor plan, the six points in the
+plan, a Sinhala reader's check of the table card's wording.
+
+Branches: `main` is current. `tables` holds the Tables page until it goes live. `monogram-arrival` and
+`music-score` are older working branches (behind `main`) and can be ignored.
 
 ---
 

@@ -1,0 +1,37 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="only light">
+  <title>Seating board · Naveen &amp; Dulanjani</title>
+  <link rel="icon" href="/assets/materials/brass-seal-monogram-512.png">
+  <link rel="stylesheet" href="{% static 'guests/print.css' %}?v={{ asset_version }}">
+</head>
+<body class="print-page board-page">
+  {# The board at the entrance: everyone seated, A to Z by the name they look for ("Mr & Mrs Perera" under P), with their table. #}
+  <div class="print-actions no-print">
+    <button type="button" class="print-button" onclick="window.print()">Print, or save as PDF</button>
+    <a href="{% url 'couple:tables' %}">Back to Tables</a>
+    {% if waiting %}<span class="print-warn">{{ waiting }} invitation{{ waiting|pluralize }} {{ waiting|pluralize:"is,are" }} not seated yet, so not on the board.</span>{% endif %}
+  </div>
+  <header class="board-head">
+    <p class="board-names">Naveen <span>&amp;</span> Dulanjani</p>
+    <h1>Find your table</h1>
+    <p class="board-date">Monday 7 December 2026 · Centrium Ballroom</p>
+  </header>
+  {% if letters %}
+    <div class="board-list">
+      {% for group in letters %}
+        <section class="board-letter">
+          <h2>{{ group.letter }}</h2>
+          {% for guest in group.guests %}<p><span>{{ guest.name }}</span><b>{% if guest.table.is_couple %}Top table{% else %}{{ guest.table.number }}{% endif %}</b></p>{% endfor %}
+        </section>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="print-empty">Nobody is seated yet.</p>
+  {% endif %}
+</body>
+</html>

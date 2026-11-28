@@ -1,0 +1,321 @@
+"""Who sits where: the rules of the seating plan, kept apart from the pages that show it.
+
+The Tables page (tables.py) keeps the plan in the browser and sends the whole of it after every change.
+Each save carries the version of the plan it was made on. If the plan has moved on since (the other
+phone saved first), the save is turned back as Stale and the page loads the newer plan instead, so two
+people working at once never quietly undo each other. Replies are never part of a save: a guest who
+says yes appears on the page, and one who says no leaves their table here (free_seats), whatever any
+open page thinks.
+"""
+import hashlib
+import json
+import math
+import re
+from datetime import datetime, timedelta, timezone as dt_timezone
+from zoneinfo import ZoneInfo
+
+from django.db import transaction
+from django.db.models import Count, Sum
+from django.utils import timezone
+
+from . import names
+from .models import REVEAL_AT, Guest, RoomItem, Table, TableNote, TablePlan
+from .templatetags.phone import phone as written
+
+MAX_TABLES = 100
+ROOM_W, ROOM_H = 900, 1040  # the room plan's own units
+KEY = re.compile(r'[A-Za-z0-9_-]{1,24}')
+KINDS = {kind for kind, _ in RoomItem.KINDS}
+TURNS = {0, 90, 180, 270}
+COLOMBO = ZoneInfo('Asia/Colombo')
+
+# When guests' links can start showing their table, as the Tables page offers it.
+REVEALS = {
+    'sun6pm': datetime(2026, 12, 6, 18, 0, tzinfo=COLOMBO),
+    'sun9pm': datetime(2026, 12, 6, 21, 0, tzinfo=COLOMBO),
+    'mon5': datetime(2026, 12, 7, 5, 0, tzinfo=COLOMBO),
+    'mon6': REVEAL_AT,
+    'mon7': datetime(2026, 12, 7, 7, 0, tzinfo=COLOMBO),
+}
+WEEKDAYS = {'en': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+            'si': ['සඳුදා', 'අඟහරුවාදා', 'බදාදා', 'බ්‍රහස්පතින්දා', 'සිකුරාදා', 'සෙනසුරාදා', 'ඉරිදා']}
+MONTHS = {'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+                 'October', 'November', 'December'],
+          'si': ['ජනවාරි', 'පෙබරවාරි', 'මාර්තු', 'අප්‍රේල්', 'මැයි', 'ජූනි', 'ජූලි', 'අගෝස්තු', 'සැප්තැම්බර්',
+                 'ඔක්තෝබර්', 'නොවැම්බර්', 'දෙසැම්බර්']}
+
+
+class Refused(ValueError):
+    """What the page sent is not a plan this server will keep."""
+
+
+class Stale(Exception):
+    """The plan changed on another phone or computer since this one last loaded it."""
+
+
+def when(moment, lang='en'):
+    """A moment as the couple and their guests say it: '6.00 am on Monday 7 December'."""
+    local = moment.astimezone(COLOMBO)
+    hour = local.hour % 12 or 12
+    clock = f'{hour}.{local.minute:02d}'
+    if lang == 'si':
+        return (f'{MONTHS["si"][local.month - 1]} {local.day} {WEEKDAYS["si"][local.weekday()]}, '
+                f'{"පෙ.ව." if local.hour < 12 else "ප.ව."} {clock}')
+    return f'{clock} {"am" if local.hour < 12 else "pm"} on {WEEKDAYS["en"][local.weekday()]} {local.day} {MONTHS["en"][local.month - 1]}'
+
+
+def reveal_choice(plan):
+    """Which of REVEALS the plan is set to, or '' for a time set some other way."""
+    return next((key for key, moment in REVEALS.items() if moment == plan.reveal_at), '')
+
+
+def where(table):
+    """The table as the couple say it on their pages."""
+    if table is None:
+        return 'their table'
+    return 'your own table' if table.is_couple else f'Table {table.number}'
+
+
+def free_seats(guests, why, many=None):
+    """Takes these guests off their tables, if they had one, and leaves a note on the Tables page.
+
+    why(guest, where) words the note for one guest. When more than three leave at once (replies
+    cleared for many guests together), one note says how many, worded by many(count).
+    """
+    seated = [guest for guest in guests if guest.table_id]
+    if not seated:
+        return []
+    tables = Table.objects.in_bulk({guest.table_id for guest in seated})
+    if len(seated) <= 3 or many is None:
+        for guest in seated:
+            TableNote.objects.create(text=why(guest, where(tables.get(guest.table_id)))[:300])
+    else:
+        TableNote.objects.create(text=many(len(seated))[:300])
+    Guest.objects.filter(pk__in=[guest.pk for guest in seated]).update(table=None)
+    for guest in seated:
+        guest.table = None
+    return seated
+
+
+def _iso(moment):
+    # Always in UTC, so the same moment is always written the same way (a plan made a moment ago still
+    # holds its time in Sri Lanka time, one read back from the database in UTC).
+    return moment.astimezone(dt_timezone.utc).isoformat() if moment else None
+
+
+def state(plan=None):
+    """The whole plan as the Tables page works with it: the room, everyone coming and where they sit,
+    the settings, and the notes waiting to be read."""
+    plan = plan or TablePlan.current()
+    tables = list(Table.objects.all())
+    keys = {table.pk: table.key for table in tables}
+    path_of = names.paths()
+    waiting = Guest.objects.filter(reply='').aggregate(invitations=Count('id'), seats=Sum('seats', default=0))
+    recent = timezone.now() - timedelta(days=14)
+    return {
+        'version': plan.version,
+        'size': plan.table_size,
+        'per': plan.seats_per_table,
+        'tables': [{'key': table.key, 'n': table.number, 'seats': table.seats, 'shape': table.shape, 'x': table.x,
+                    'y': table.y, 'rot': table.turn, 'couple': table.is_couple} for table in tables],
+        'items': [{'key': item.key, 'kind': item.kind, 'x': item.x, 'y': item.y, 'k': item.size, 'rot': item.turn}
+                  for item in RoomItem.objects.order_by('pk')],
+        'guests': [{
+            'id': guest.pk, 'name': guest.name, 'si': guest.name_si or guest.name, 'side': guest.side or 'none',
+            'people': guest.people, 'table': keys.get(guest.table_id), 'phone': written(guest.phone) if guest.phone else '',
+            'sentAt': _iso(guest.table_sent_at), 'sentTable': guest.table_sent_number,
+            'repliedAt': _iso(guest.replied_at), 'path': path_of(guest),
+        } for guest in Guest.objects.filter(reply='yes').order_by('name')],
+        'waiting': waiting,
+        'settings': {'reveal': reveal_choice(plan), 'revealWords': when(plan.reveal_at), 'revealAt': _iso(plan.reveal_at),
+                     'revealed': plan.revealed(), 'mates': plan.show_mates, 'map': plan.show_map,
+                     'floor': plan.floor_version if plan.floor_image else 0, 'fade': plan.floor_fade},
+        'notes': [{'id': note.pk, 'text': note.text}
+                  for note in TableNote.objects.filter(dismissed=False, created_at__gte=recent)[:8]],
+    }
+
+
+def stamp(data):
+    """A short fingerprint of the plan, so a page that already has it is told so in a word."""
+    return hashlib.sha1(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:20]
+
+
+def _number(value, low, high, whole=False):
+    if isinstance(value, bool):
+        raise Refused('a yes or no where a number goes')
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise Refused(f'{value!r} is not a number')
+    if not math.isfinite(number):
+        raise Refused('not a number')
+    number = min(high, max(low, number))
+    return int(round(number)) if whole else round(number, 1)
+
+
+def _key(raw, taken):
+    key = str(raw.get('key', ''))
+    if not KEY.fullmatch(key) or key in taken:
+        raise Refused(f'{key!r} cannot name a piece of the room')
+    return key
+
+
+def _read(data):
+    """The plan the page sent, checked piece by piece, or Refused."""
+    if not isinstance(data, dict):
+        raise Refused('not a plan')
+    tables_in, items_in, seats_in = data.get('tables'), data.get('items'), data.get('seats')
+    if not isinstance(tables_in, list) or not isinstance(items_in, list) or not isinstance(seats_in, dict):
+        raise Refused('part of the plan is missing')
+    if len(tables_in) > MAX_TABLES + 1:
+        raise Refused(f'more than {MAX_TABLES} tables')
+    if len(items_in) > 30:
+        raise Refused('too many things in the room')
+    tables, numbers, couple = {}, set(), False
+    for raw in tables_in:
+        if not isinstance(raw, dict):
+            raise Refused('a table that is not one')
+        key = _key(raw, tables)
+        is_couple = raw.get('couple') is True
+        if is_couple:
+            if couple:
+                raise Refused('two tables for the couple')
+            couple, number = True, 0
+        else:
+            number = _number(raw.get('n'), 1, 999, whole=True)
+            if number in numbers:
+                raise Refused(f'two tables numbered {number}')
+            numbers.add(number)
+        shape = 'long' if raw.get('shape') == 'long' and not is_couple else 'round'
+        tables[key] = {
+            'number': number, 'is_couple': is_couple, 'shape': shape,
+            'seats': _number(raw.get('seats'), 2 if is_couple else 1, 40, whole=True),
+            'x': None if raw.get('x') is None else _number(raw.get('x'), 0, ROOM_W),
+            'y': None if raw.get('y') is None else _number(raw.get('y'), 0, ROOM_H),
+            'turn': 90 if shape == 'long' and raw.get('rot') == 90 else 0,
+        }
+    items = {}
+    for raw in items_in:
+        if not isinstance(raw, dict) or raw.get('kind') not in KINDS:
+            raise Refused('something in the room that is not a stage, dance floor, bar or entrance')
+        key = _key(raw, items)
+        items[key] = {
+            'kind': raw['kind'], 'x': _number(raw.get('x'), 0, ROOM_W), 'y': _number(raw.get('y'), 0, ROOM_H),
+            'size': 1 if raw['kind'] == 'entrance' else _number(raw.get('k', 1), 0.6, 1.6),
+            'turn': raw.get('rot') if raw.get('rot') in TURNS else 0,
+        }
+    seating = {}
+    for guest, key in seats_in.items():
+        if not str(guest).isdigit() or (key is not None and key not in tables):
+            raise Refused('a guest at a table that is not in the room')
+        seating[int(guest)] = key
+    try:
+        version = int(data.get('version'))
+    except (TypeError, ValueError):
+        raise Refused('no version')
+    return {
+        'tables': tables, 'items': items, 'seating': seating, 'version': version,
+        'size': _number(data.get('size', 154), 50, 190, whole=True),
+        'per': _number(data.get('per', 10), 2, 20, whole=True),
+    }
+
+
+def _keep(model, wanted):
+    """Makes the rows of this model match `wanted` ({key: fields}): new ones made, changed ones saved,
+    missing ones deleted. Returns every row by key."""
+    rows = {row.key: row for row in model.objects.all()}
+    gone = [key for key in rows if key not in wanted]
+    if gone:
+        model.objects.filter(key__in=gone).delete()
+    for key, fields in wanted.items():
+        row = rows.get(key)
+        if row is None:
+            rows[key] = model.objects.create(key=key, **fields)
+        elif any(getattr(row, name) != value for name, value in fields.items()):
+            for name, value in fields.items():
+                setattr(row, name, value)
+            row.save()
+    return {key: row for key, row in rows.items() if key in wanted}
+
+
+def apply(data):
+    """Saves the room and the seating as the Tables page sent them. Only guests who are coming are
+    seated; anyone else sent with a table is left without one. Guests the page did not mention are
+    left where they are."""
+    plan = _read(data)
+    TablePlan.current()
+    with transaction.atomic():
+        current = TablePlan.objects.select_for_update().get(pk=1)
+        if plan['version'] != current.version:
+            raise Stale
+        tables = _keep(Table, plan['tables'])
+        _keep(RoomItem, plan['items'])
+        moves = {}
+        for guest in Guest.objects.filter(pk__in=plan['seating']).only('id', 'reply', 'table_id'):
+            key = plan['seating'][guest.pk] if guest.reply == 'yes' else None
+            target = tables[key].pk if key else None
+            if guest.table_id != target:
+                moves.setdefault(target, []).append(guest.pk)
+        for target, ids in moves.items():
+            Guest.objects.filter(pk__in=ids).update(table_id=target)
+        current.table_size, current.seats_per_table = plan['size'], plan['per']
+        current.version += 1
+        current.save(update_fields=['table_size', 'seats_per_table', 'version'])
+    return current
+
+
+def room(plan, tables=None):
+    """The room as a guest's map draws it: where every table and every piece is, and nothing about anyone."""
+    return {
+        'size': plan.table_size,
+        'tables': [{'key': table.key, 'n': table.number, 'seats': table.seats, 'shape': table.shape, 'x': table.x,
+                    'y': table.y, 'rot': table.turn, 'couple': table.is_couple}
+                   for table in (tables if tables is not None else Table.objects.all()) if table.x is not None],
+        'items': [{'key': item.key, 'kind': item.kind, 'x': item.x, 'y': item.y, 'k': item.size, 'rot': item.turn}
+                  for item in RoomItem.objects.order_by('pk')],
+    }
+
+
+def for_guest(guest, preview=False):
+    """What a guest's own invitation shows about their table, or None.
+
+    Only for a guest who said yes, and only from the moment the tables appear (plan.reveal_at), except
+    for the couple themselves, signed in, looking at a guest's link before then (preview). Their
+    tablemates are names only, and the map only once the couple have said it matches the hall.
+    """
+    if guest.reply != 'yes':
+        return None
+    plan = TablePlan.current()
+    revealed = plan.revealed()
+    if not (revealed or preview):
+        return None
+    block = {'number': None, 'people': guest.people or guest.seats}
+    if not revealed:
+        block['preview'] = {'en': when(plan.reveal_at, 'en'), 'si': when(plan.reveal_at, 'si')}
+    table = guest.table
+    if table is None:
+        return block
+    block.update(number=table.number, couple=table.is_couple)
+    if plan.show_mates:
+        block['mates'] = [{'name': mate.name, 'si': mate.name_si or mate.name}
+                          for mate in Guest.objects.filter(table=table, reply='yes').exclude(pk=guest.pk).order_by('name')]
+    if plan.show_map and table.x is not None:
+        block['map'] = {**room(plan), 'mine': table.key}
+    return block
+
+
+def board_shown(now=None):
+    """Whether the plain invitation, and a name that is not on the list, point to the seating board at
+    the entrance. Read from the clock alone, so the plain invitation never wakes the database."""
+    return (now or timezone.now()) >= REVEAL_AT
+
+
+# Words that come before the name a guest looks for on the board: "Mr & Mrs Perera" is found under P.
+TITLES = {'mr', 'mrs', 'ms', 'miss', 'dr', 'rev', 'prof', 'the', '&', 'and', 'hon', 'sir', 'madam'}
+
+
+def board_key(name):
+    words = [word.strip('.,').lower() for word in name.split()]
+    while len(words) > 1 and words[0] in TITLES:
+        words.pop(0)
+    return ' '.join(words)

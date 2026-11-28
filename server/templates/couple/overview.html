@@ -42,9 +42,10 @@
   <div class="summary-top">
     <div class="summary-main">
       <h2 id="summary-title" class="summary-lead"><span class="summary-figure">{{ counts.people }}</span> <span>{{ counts.people|pluralize:"person is,people are" }} coming</span></h2>
-      <p class="summary-sub">{% if counts.invited %}From {{ counts.coming }} of {{ counts.invited }} invitation{{ counts.invited|pluralize }}, with {{ counts.seats }} seat{{ counts.seats|pluralize }} kept in all.{% else %}Nobody is on the list yet.{% endif %}</p>
+      <p class="summary-sub">{% if counts.invited %}From {{ counts.coming }} of {{ counts.invited }} invitation{{ counts.invited|pluralize }}, with {{ counts.seats }} seat{{ counts.seats|pluralize }} kept in all.{% if unseated.invitations %} {{ unseated.invitations }} of those coming {{ unseated.invitations|pluralize:"has,have" }} no table yet.{% endif %}{% else %}Nobody is on the list yet.{% endif %}</p>
       <p class="summary-actions">
         <a class="button is-small" href="{{ guests_url }}?show=coming"><svg class="icon"><use href="#i-people"/></svg><span>See who is coming</span></a>
+        <a class="button is-quiet is-small" href="{% url 'couple:tables' %}"><svg class="icon"><use href="#i-table"/></svg><span>{% if unseated.invitations %}Seat them at tables{% else %}Tables{% endif %}</span></a>
         <a class="button is-quiet is-small" href="{% url 'couple:export' %}"><svg class="icon"><use href="#i-download"/></svg><span>Download as Excel</span></a>
       </p>
     </div>

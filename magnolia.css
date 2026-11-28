@@ -675,3 +675,64 @@ html:lang(si) .reply-answer p{font-size:14px;line-height:1.8}
 .language-toggle button[aria-pressed=true]{color:var(--light);cursor:default}
 .language-toggle button:focus-visible{outline:2px solid var(--action);outline-offset:3px}
 @media(hover:hover){.language-toggle button[aria-pressed=false]:hover{color:var(--action)}}
+
+/* ---------- Their table, on the wedding morning (index.html #table, filled by invitation.js) ----------
+   The card is the reply card's paper: the number large in the programme's figures, who sits with them,
+   then how to find it at the hall. The room map (table-map.js) appears in place of the steps only once
+   the couple have checked it against the hall; their own table glows gold, with a dotted line to it from
+   the entrance. */
+.table-card{max-width:560px;margin:34px auto 0;display:grid;gap:40px}
+.table-ticket{display:grid;justify-items:center;gap:10px;padding:36px 26px 32px;text-align:center;background:var(--light);box-shadow:var(--shadow);outline:1px solid var(--line);outline-offset:-10px}
+.table-eyebrow{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold)}
+.table-number{font:400 108px/1 Figures,serif;color:var(--action);font-variant-numeric:lining-nums}
+.table-with-couple{max-width:20ch;font:400 27px/1.35 Italiana,serif;letter-spacing:.02em;color:var(--action)}
+.table-seats{max-width:34ch;font:400 18px/1.55 Italiana,serif;color:#6b563a}
+.table-rule{display:block;width:160px;height:1px;margin:8px 0 2px;background:linear-gradient(90deg,transparent,var(--line) 22%,var(--gold) 50%,var(--line) 78%,transparent)}
+.table-mates{display:grid;gap:4px;font-size:15px;line-height:1.55}
+.table-mates b{font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.table-find{display:grid;gap:16px;justify-items:center}
+.table-find h3{font:44px Calligraphy,cursive;color:var(--action);font-weight:400;margin:0}
+.table-find>p{max-width:42ch;font-size:14px;line-height:1.7;color:#6b563a}
+.table-steps{list-style:none;margin:0;padding:0;counter-reset:step;display:grid;gap:14px;max-width:440px;text-align:left}
+.table-steps li{counter-increment:step;display:grid;grid-template-columns:30px minmax(0,1fr);gap:14px;align-items:start;font-size:15px;line-height:1.7}
+.table-steps li::before{content:counter(step);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold);background:var(--light);font:400 14px/1 Figures,serif;color:var(--action)}
+.table-board{max-width:46ch;margin:26px auto 0;font-size:16px;line-height:1.75}
+.table-preview{max-width:46ch;margin:0 auto;padding:10px 16px;border:1px dashed var(--gold);font-size:13px;line-height:1.6;color:#6b563a;background:#fffaf2cc}
+html:lang(si) .table-eyebrow,html:lang(si) .table-mates b{letter-spacing:0;font-size:14px}
+html:lang(si) .table-with-couple{font:400 22px/1.6 SinhalaSerif,serif;letter-spacing:0}
+html:lang(si) .table-seats{font:400 16px/1.8 SinhalaSerif,serif}
+html:lang(si) .table-find h3{font:400 35px/1.45 SinhalaScript,serif}
+html:lang(si) .table-steps li,html:lang(si) .table-find>p{font-size:15px;line-height:1.85}
+@media(max-width:700px){.table-number{font-size:92px}.table-find h3{font-size:40px}.table-ticket{padding:32px 20px 28px}}
+/* The map: the room as the couple built it, their table in gold. */
+.table-map{display:block;width:100%;max-width:520px;height:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.table-map .p-room{fill:var(--light);stroke:var(--line);stroke-width:2}
+.table-map .p-inner{fill:none;stroke:#e6dbc4;stroke-width:1}
+.table-map .p-stage{fill:#f2eadb;stroke:var(--line);stroke-width:1.5}
+.table-map .p-dance{stroke:var(--line);stroke-width:1.2}
+.table-map .pq-a{fill:#f6eee0}.table-map .pq-b{fill:#efe4cf}
+.table-map .p-gap{fill:var(--light)}
+.table-map .p-door{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 4}
+.table-map .f-hit{fill:transparent}
+/* The invitation loads Manrope in its regular weight only. A bolder one would be made up by the browser,
+   and Safari's engine then leaves light SVG text unpainted, so the map's words keep to the regular weight. */
+.table-map .gp-label{font:400 26px Manrope,sans-serif;letter-spacing:.12em;fill:#7a664a;text-anchor:middle}
+.table-map .gp-tbl .disc{fill:var(--light);stroke:var(--line);stroke-width:2.5}
+.table-map .gp-tbl .num{font:400 38px Figures,serif;fill:#8a765a;text-anchor:middle}
+.table-map .gp-me .disc{fill:var(--gold);stroke:var(--action);stroke-width:3}
+.table-map .gp-me .num{fill:var(--light);font-size:46px}
+.table-map .gp-myseat{fill:var(--gold);stroke:var(--action);stroke-width:2}
+.table-map .gp-otherseat{fill:var(--light);stroke:var(--line);stroke-width:2}
+.table-map .gp-bar{fill:var(--light);stroke:var(--gold);stroke-width:3}
+.table-map .gp-couple.gp-me .gp-bar{fill:var(--gold)}
+.table-map .gp-names{font:400 26px Italiana,serif;fill:var(--action);text-anchor:middle}
+.table-map .gp-couple.gp-me .gp-names{fill:var(--light)}
+.table-map .gp-pulse{fill:var(--gold);opacity:.35;transform-box:fill-box;transform-origin:center}
+.table-map .gp-path{fill:none;stroke:var(--gold);stroke-width:6;stroke-linecap:round;stroke-dasharray:1 14}
+.table-map .gp-tip rect{fill:var(--ink)}
+.table-map .gp-tip text{fill:var(--light);font:400 30px Manrope,sans-serif;text-anchor:middle}
+html:lang(si) .table-map .gp-label,html:lang(si) .table-map .gp-tip text{font-family:NotoSinhala,Manrope,sans-serif;letter-spacing:0}
+html:lang(si) .table-map .gp-names{font-family:SinhalaSerif,serif}
+@media(prefers-reduced-motion:no-preference){.table-map .gp-pulse{animation:table-pulse 2.4s ease-out infinite}.table-map .gp-path{animation:table-march 1.5s linear infinite}}
+@keyframes table-pulse{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.75);opacity:0}}
+@keyframes table-march{to{stroke-dashoffset:-30}}

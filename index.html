@@ -390,6 +390,18 @@
       </div>
     </section>
     
+    <!-- Their table, on the morning of the wedding (from 6.00 am on 7 December, or when the couple
+         choose). A guest who said yes finds it here: the number, who they sit with, and how to find it in
+         the hall, or a map of the room once the couple have checked it against the real hall. Their
+         WhatsApp message links straight here (#table). The plain invitation, and a name that is not on
+         the list, point to the seating board at the entrance instead. Before then it stays hidden and
+         the invitation is exactly as it was. invitation.js fills the card, in the guest's language. -->
+    <section class="table-section section" id="table" aria-labelledby="table-title" hidden>
+      <svg class="flourish" aria-hidden="true"><use href="#crest"/></svg>
+      <h2 id="table-title" data-i18n="table.title">Your table</h2>
+      <div class="table-card" id="table-card"></div>
+    </section>
+
     <section class="invitation section" id="invitation" aria-labelledby="invitation-title">
       <!-- The couple's line comes first, as the words a guest reads on the way into the letter. -->
       <blockquote data-i18n="quote">“The best part of forever is who you share it with, for us it's you.”</blockquote>
@@ -679,8 +691,11 @@
   <!-- The two languages come first, so the words exist before anything asks for them; then the
        invitation's own script. Deferred scripts run in the order they are written,
        and the venue drawing's stroke data is 400KB: listed ahead of it, that data held the seal
-       unresponsive on a phone until the drawing for a section five screens down had downloaded. -->
+       unresponsive on a phone until the drawing for a section five screens down had downloaded.
+       The room drawing for the table card (table-map.js) is small and comes just before the script
+       that draws with it. -->
   <script src="i18n.js" defer></script>
+  <script src="table-map.js" defer></script>
   <script src="invitation.js" defer></script>
   <script src="avenra-strokes.js" defer></script>
   <script src="venue-drawing.js" defer></script>

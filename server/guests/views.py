@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_safe
 
-from . import names, site
+from . import names, seating, site
 from .models import Guest, ReplyTo
 
 
@@ -42,7 +42,7 @@ def general(request):
     # Read as UTF-8, as Django reads its own form data, so a Sinhala name typed straight into a link works.
     name = names.from_query(get_str_from_wsgi(request.environ, 'QUERY_STRING', ''))
     if not name:
-        return _page(request, {'mode': 'general'})
+        return _page(request, {'mode': 'general', **_board()})
     # If the guest list cannot be reached (the free database asleep, full or down), the guest still
     # gets the invitation with their name on it, and their reply goes by WhatsApp.
     try:
@@ -51,7 +51,13 @@ def general(request):
             return _guest_page(request, guest)
     except DatabaseError:
         pass
-    return _page(request, {'mode': 'named', 'name': name})
+    return _page(request, {'mode': 'named', 'name': name, **_board()})
+
+
+def _board():
+    """From the morning of the wedding, the plain invitation and a name that is not on the list point
+    to the seating board at the entrance (seating.board_shown never asks the database)."""
+    return {'board': True} if seating.board_shown() else {}
 
 
 @require_safe
@@ -60,15 +66,15 @@ def personal(request, code):
         guest = Guest.objects.filter(code=code.lower()).first()
         # A mistyped or retired link still shows the invitation, just not anyone's details.
         if guest is None:
-            return _page(request, {'mode': 'general'}, status=404)
+            return _page(request, {'mode': 'general', **_board()}, status=404)
         return _guest_page(request, guest)
     except DatabaseError:
         # The guest list cannot be reached: the invitation itself must still open.
-        return _page(request, {'mode': 'general'})
+        return _page(request, {'mode': 'general', **_board()})
 
 
 def _guest_page(request, guest):
-    return _page(request, {
+    data = {
         'mode': 'guest',
         'code': guest.code,
         'name': guest.name,
@@ -78,7 +84,13 @@ def _guest_page(request, guest):
         # Their reply opens in WhatsApp addressed to their side: the bride's number or the groom's.
         'whatsapp': ReplyTo.current().for_side(guest.side),
         **_reply_of(guest),
-    })
+    }
+    # Their table, from the morning of the wedding. The couple, signed in, see it before then, to check
+    # what each guest will see.
+    table = seating.for_guest(guest, preview=request.user.is_authenticated and request.user.is_staff)
+    if table:
+        data['table'] = table
+    return _page(request, data)
 
 
 # The guest's code in the address is what lets them in; there is no login and no cookie to borrow,
@@ -103,6 +115,10 @@ def reply(request, code):
         return JsonResponse({'error': 'unreadable'}, status=400)
     if answer not in {'yes', 'no'} or len(note) > 1000:
         return JsonResponse({'error': 'invalid'}, status=400)
+    # A guest who can't come after all leaves their table, and the Tables page says which seat came free.
+    if answer == 'no':
+        seating.free_seats([guest], lambda guest, where: f"{guest.name} changed their reply to can't come, "
+                                                         f'so their seat at {where} is free again.')
     guest.reply = answer
     # A guest who accepts takes the seats kept for them. They cannot choose a number: whatever their
     # page sends is ignored, and only the couple change seats or how many are coming, on their pages.

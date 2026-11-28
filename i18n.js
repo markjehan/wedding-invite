@@ -80,7 +80,23 @@
       failed: 'Your reply could not be sent. Please try again in a moment.',
       closed: 'Replies have closed. Please contact Naveen & Dulanjani directly.',
       calendarTitle: 'Naveen & Dulanjani Wedding',
-      calendarNote: 'Arrival of the bride & groom 9.00 am, Poruwa ceremony 9.30 am, going away 3.45 pm.'
+      calendarNote: 'Arrival of the bride & groom 9.00 am, Poruwa ceremony 9.30 am, going away 3.45 pm.',
+      // Their table, on the wedding morning (the table card under the welcome).
+      tableEyebrow: 'Your table',
+      tableNumber: 'Table',
+      tableWithCouple: 'With Naveen & Dulanjani, at their own table',
+      tableSeats: people => people > 1 ? `${people} seats are kept for you here` : 'Your seat is kept for you here',
+      tableMates: 'At your table',
+      tableFind: 'Find your table',
+      tableSteps: n => [`Every table has its number on a stand. Look for ${n}.`, 'The seating board at the entrance shows every table.', 'The hotel staff at the welcome desk will show you the way.'],
+      tableCoupleStep: 'Your seats are at Naveen & Dulanjani’s own table.',
+      tableHint: 'Your table glows gold. Follow the dotted line from the entrance. Naveen & Dulanjani’s table has their names on it.',
+      tableHintNoDoor: 'Your table glows gold. Naveen & Dulanjani’s table has their names on it.',
+      tableTap: 'Tap any table to see its number.',
+      tableMap: 'Map of the Centrium Ballroom, with your table marked in gold.',
+      tableNotSeated: 'Your table is being set. Please ask at the welcome desk at the entrance.',
+      tableBoard: 'Find your table on the seating board at the entrance. The hotel staff at the welcome desk will show you the way.',
+      tablePreview: when => `Only the two of you can see this now. Guests see their table from ${when}.`
     },
     si: {
       soundOff: 'සංගීතය නවත්වන්න',
@@ -122,7 +138,22 @@
       failed: 'ඔබගේ පිළිතුර යැවීමට නොහැකි විය. කරුණාකර මඳ වේලාවකින් නැවත උත්සාහ කරන්න.',
       closed: 'පිළිතුරු ලබා ගැනීම අවසන් කර ඇත. කරුණාකර නවීන් හෝ දුලංජනී අමතන්න.',
       calendarTitle: `නවීන් සහ දුලංජනීගේ විවාහ මංගල්${J}යය`,
-      calendarNote: `මනාලයා සහ මනාලියගේ පැමිණීම පෙ.ව. 9.00, පෝරුව චාරිත්${J}රය පෙ.ව. 9.30, සමුගැනීම ප.ව. 3.45.`
+      calendarNote: `මනාලයා සහ මනාලියගේ පැමිණීම පෙ.ව. 9.00, පෝරුව චාරිත්${J}රය පෙ.ව. 9.30, සමුගැනීම ප.ව. 3.45.`,
+      tableEyebrow: 'ඔබගේ මේසය',
+      tableNumber: 'මේස අංකය',
+      tableWithCouple: 'නවීන් සහ දුලංජනී සමඟ, ඔවුන්ගේම මේසයේ',
+      tableSeats: people => people > 1 ? `මෙහි ඔබ වෙනුවෙන් ආසන ${people}ක් වෙන් කර ඇත` : 'මෙහි ඔබ වෙනුවෙන් ආසනයක් වෙන් කර ඇත',
+      tableMates: 'ඔබගේ මේසයේ',
+      tableFind: 'ඔබගේ මේසය සොයා ගන්න',
+      tableSteps: n => [`සෑම මේසයකම අංකය පුවරුවක සඳහන් වේ. ${n} අංකය සොයන්න.`, `ප්${J}රවේශය අසල ඇති ආසන සැලැස්මේ සියලු මේස පෙන්වා ඇත.`, 'පිළිගැනීමේ මේසයේ සිටින හෝටල් කාර්ය මණ්ඩලය ඔබට මග පෙන්වනු ඇත.'],
+      tableCoupleStep: 'ඔබගේ ආසන නවීන් සහ දුලංජනීගේම මේසයේ ඇත.',
+      tableHint: `ඔබගේ මේසය රන්වන් පැහැයෙන් දිලිසෙයි. ප්${J}රවේශයේ සිට තිත් ඉර ඔස්සේ යන්න. නවීන් සහ දුලංජනීගේ මේසයේ ඔවුන්ගේ නම් ඇත.`,
+      tableHintNoDoor: 'ඔබගේ මේසය රන්වන් පැහැයෙන් දිලිසෙයි. නවීන් සහ දුලංජනීගේ මේසයේ ඔවුන්ගේ නම් ඇත.',
+      tableTap: 'ඕනෑම මේසයක් ස්පර්ශ කර එහි අංකය බලන්න.',
+      tableMap: `සෙන්ට්${J}රියම් බෝල් රූම් සිතියම. ඔබගේ මේසය රන්වන් පැහැයෙන් සලකුණු කර ඇත.`,
+      tableNotSeated: `ඔබගේ මේසය සූදානම් කෙරෙමින් පවතී. කරුණාකර ප්${J}රවේශයේ ඇති පිළිගැනීමේ මේසයෙන් විමසන්න.`,
+      tableBoard: `ප්${J}රවේශය අසල ඇති ආසන සැලැස්මෙන් ඔබගේ මේසය සොයා ගන්න. පිළිගැනීමේ මේසයේ සිටින හෝටල් කාර්ය මණ්ඩලය ඔබට මග පෙන්වනු ඇත.`,
+      tablePreview: when => `මෙය දැන් දැකිය හැක්කේ ඔබ දෙදෙනාට පමණි. අමුත්තන්ට ඔවුන්ගේ මේසය ${when} සිට පෙනේ.`
     }
   };
 
@@ -200,6 +231,7 @@
     'venue.directions': 'මඟ පෙන්වීම ලබාගන්න',
     'venue.map': 'Google Maps හි ස්ථානය බලන්න',
 
+    'table.title': 'ඔබගේ මේසය',
     'rsvp.title': `ඔබ නැතිව සැමරුම සම්පූර්${J}ණ නොවේ`,
     'rsvp.lead': 'ඔබ වෙනුවෙන් ආසනයක් වෙන් කර තැබීමට අපි ආශාවෙන් සිටිමු.',
     'rsvp.heading': 'ඔබගේ පැමිණීම තහවුරු කරන්න',

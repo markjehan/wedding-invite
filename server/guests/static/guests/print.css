@@ -1,0 +1,64 @@
+/* The pages made to be printed from the Tables page: the list for the hotel (with the room plan) and the
+   seating board for the entrance. Ivory and gold on screen; black on white where the printer needs it. */
+@font-face{font-family:Manrope;src:url('/assets/fonts/manrope-regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Manrope;src:url('/assets/fonts/manrope-semibold.ttf') format('truetype');font-weight:600 700;font-display:swap}
+@font-face{font-family:Italiana;src:url('/assets/fonts/italiana-regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Figures;src:url('/assets/fonts/julius-sans-one.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Script;src:url('/assets/fonts/pinyon-script.ttf') format('truetype');font-display:swap}
+:root{--paper:#fffcf5;--ink:#3f311d;--soft:#6a563c;--gold:#ac8b51;--action:#796035;--line:#cab991;--rule:#e6dbc4;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 Manrope,system-ui,sans-serif}
+.print-page{max-width:1100px;margin:0 auto;padding:28px 24px 48px}
+h1,h2,p{margin:0}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.quiet{color:var(--soft)}
+.print-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.print-head h1{font:400 30px/1.25 Italiana,Georgia,serif;margin:4px 0}
+.print-sub{color:var(--soft)}
+.print-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.print-actions a{color:var(--action);font-weight:600}
+.print-button{min-height:44px;padding:0 18px;border-radius:9px;border:1.5px solid var(--action);background:var(--action);color:#fff;font:600 15px Manrope,sans-serif;cursor:pointer}
+.print-warn{color:#953f2a;font-weight:600}
+.print-empty{padding:40px 0;text-align:center;color:var(--soft)}
+.print-plan{margin:0 auto 26px;display:grid;justify-items:center;gap:8px;break-inside:avoid;page-break-inside:avoid}
+.print-plan svg{display:block;width:100%;max-width:560px;height:auto;border:1px solid var(--rule);border-radius:10px;background:#fff}
+.print-plan figcaption{font-size:13px;color:var(--soft)}
+.print-tables{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.ptable{display:grid;gap:2px;align-content:start;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:#fff;font-size:14px;break-inside:avoid;page-break-inside:avoid}
+.ptable p{display:flex;justify-content:space-between;gap:10px}
+.ptable p span{color:var(--soft);font-variant-numeric:tabular-nums}
+.ptable-head{padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--rule)}
+/* The plan, drawn by table-map.js */
+.p-room{fill:#fffcf5;stroke:var(--line);stroke-width:2}.p-inner{fill:none;stroke:var(--rule)}
+.p-stage{fill:#f2eadb;stroke:var(--line);stroke-width:1.5}.p-dance{stroke:var(--line);stroke-width:1.2}
+.pq-a{fill:#f6eee0}.pq-b{fill:#efe4cf}.p-gap{fill:#fffcf5}.p-door{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 4}.f-hit{fill:none}
+.gp-label{font:600 26px Manrope,sans-serif;letter-spacing:.12em;fill:#8a765a;text-anchor:middle}
+.gp-tbl .disc{fill:#fffcf5;stroke:var(--gold);stroke-width:2.5}.gp-tbl .num{font:400 38px Figures,Georgia,serif;fill:var(--ink);text-anchor:middle}
+.gp-bar{fill:#fffcf5;stroke:var(--gold);stroke-width:3}.gp-names{font:400 26px Italiana,Georgia,serif;fill:var(--action);text-anchor:middle}
+.gp-tip{display:none}
+
+/* The seating board */
+.board-page{max-width:1200px}
+.board-page>.print-actions{margin-bottom:20px}
+.board-head{text-align:center;margin:10px 0 28px}
+.board-names{font:400 40px/1.1 Script,cursive;color:var(--action)}
+.board-names span{font:400 .5em Italiana,serif;color:var(--gold)}
+.board-head h1{font:400 46px/1.15 Italiana,Georgia,serif;letter-spacing:.04em;margin:8px 0 6px}
+.board-date{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.board-list{columns:3 260px;column-gap:34px}
+.board-letter{break-inside:avoid-column;margin-bottom:16px}
+.board-letter h2{font:400 24px/1.2 Figures,Georgia,serif;color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:3px;margin-bottom:4px}
+.board-letter p{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0;border-bottom:1px dotted var(--line);font-size:16px;break-inside:avoid}
+.board-letter b{flex:none;font:400 18px/1.3 Figures,Georgia,serif;color:var(--action);white-space:nowrap}
+
+@media print{
+  body{background:#fff}
+  .print-page{max-width:none;padding:0}
+  .print-actions,.no-print{display:none!important}
+  .print-head{margin-bottom:12px}
+  .ptable{border-color:#bbb}
+  .board-letter p{font-size:13pt}
+  .board-list{columns:3}
+}
+@page{margin:14mm}

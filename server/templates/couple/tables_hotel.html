@@ -1,0 +1,53 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="only light">
+  <title>Tables for Avenra Gardens · Naveen &amp; Dulanjani</title>
+  <link rel="icon" href="/assets/materials/brass-seal-monogram-512.png">
+  <link rel="stylesheet" href="{% static 'guests/print.css' %}?v={{ asset_version }}">
+</head>
+<body class="print-page">
+  {# For the hotel: the room plan, then every table with who sits there and how many. Printed or saved as a PDF from here. #}
+  <header class="print-head">
+    <div>
+      <p class="eyebrow">For Avenra Gardens · Centrium Ballroom</p>
+      <h1>Naveen &amp; Dulanjani · Monday 7 December 2026</h1>
+      <p class="print-sub">{{ people }} {{ people|pluralize:"person,people" }} at {{ tables|length }} table{{ tables|length|pluralize }}{% if waiting %}. {{ waiting }} invitation{{ waiting|pluralize }} not seated yet{% endif %}. Made {{ printed|date:"j F, g:i a" }}.</p>
+    </div>
+    <div class="print-actions">
+      <button type="button" class="print-button" onclick="window.print()">Print, or save as PDF</button>
+      <a href="{% url 'couple:tables' %}">Back to Tables</a>
+    </div>
+  </header>
+  {% if room.tables %}
+    <figure class="print-plan">
+      <svg id="plan" viewBox="0 0 900 1040" role="img" aria-label="Our room plan, with every table's number"></svg>
+      <figcaption>Our room plan. Every table has its number on it, as on the stands.</figcaption>
+    </figure>
+  {% endif %}
+  {% if tables %}
+    <section class="print-tables" aria-label="Every table">
+      {% for table in tables %}
+        <div class="ptable">
+          <p class="ptable-head"><b>{% if table.is_couple %}Top table{% else %}{% if table.shape == 'long' %}Long table{% else %}Table{% endif %} {{ table.number }}{% endif %}</b><span>{{ table.count }} of {{ table.seats }}</span></p>
+          {% if table.is_couple %}<p>Naveen &amp; Dulanjani<span>2</span></p>{% endif %}
+          {% for guest in table.here %}<p>{{ guest.name }}<span>{{ guest.people }}</span></p>{% empty %}{% if not table.is_couple %}<p class="quiet">Nobody seated here yet</p>{% endif %}{% endfor %}
+        </div>
+      {% endfor %}
+    </section>
+  {% else %}
+    <p class="print-empty">There are no tables in the room yet.</p>
+  {% endif %}
+  {{ room|json_script:"room" }}
+  <script src="/table-map.js?v={{ asset_version }}"></script>
+  <script>
+    (function(){
+      var svg=document.getElementById('plan'),room=JSON.parse(document.getElementById('room').textContent);
+      if(svg&&window.TableMap)svg.innerHTML=window.TableMap.plan(room,{lang:'en',pid:'hotel'});
+    })();
+  </script>
+</body>
+</html>

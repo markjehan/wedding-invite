@@ -190,14 +190,17 @@ def blank():
 def write(guests, link_of):
     """Every guest, with their link, whether it was sent and opened, and their reply."""
     book, sheet = _book(HEADINGS + ['Link', 'Sent', 'Last reminded', 'First opened', 'Times opened', 'Reply',
-                                    'People coming', 'Their note', 'Replied'])
+                                    'People coming', 'Their note', 'Replied', 'Table'])
     local = lambda moment: timezone.localtime(moment).replace(tzinfo=None) if moment else None
-    for guest in guests:
+    # Where they sit, from the Tables page: the couple's own table is the top table.
+    table = lambda guest: '' if guest.table is None else 'Top table' if guest.table.is_couple else f'Table {guest.table.number}'
+    for guest in guests.select_related('table'):
         sheet.append([guest.name, guest.name_si, guest.phone, guest.seats, guest.get_side_display() if guest.side else '',
                       guest.notes, link_of(guest), local(guest.sent_at), local(guest.reminded_at),
                       local(guest.first_opened_at), guest.times_opened, guest.get_reply_display() if guest.reply else '',
-                      guest.people if guest.reply == 'yes' else None, guest.message, local(guest.replied_at)])
-    for column, width in zip('ABCDEFGHIJKLMNO', [30, 30, 16, 7, 14, 30, 34, 17, 17, 17, 8, 12, 9, 40, 17]):
+                      guest.people if guest.reply == 'yes' else None, guest.message, local(guest.replied_at),
+                      table(guest) if guest.reply == 'yes' else ''])
+    for column, width in zip('ABCDEFGHIJKLMNOP', [30, 30, 16, 7, 14, 30, 34, 17, 17, 17, 8, 12, 9, 40, 17, 11]):
         sheet.column_dimensions[column].width = width
     for row in sheet.iter_rows(min_row=2):
         for cell in (row[7], row[8], row[9], row[14]):

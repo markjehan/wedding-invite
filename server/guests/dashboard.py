@@ -19,9 +19,9 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import names, spreadsheet, whatsapp
+from . import names, seating, spreadsheet, whatsapp
 from .middleware import has_two_step
-from .models import Guest, ReplyTo
+from .models import Guest, ReplyTo, TablePlan
 from .templatetags.phone import phone as written
 
 WEDDING = date(2026, 12, 7)
@@ -138,6 +138,9 @@ def overview(request):
              'guests': Guest.objects.filter(WAITING).order_by('sent_at')[:6]},
         ],
         'latest': Guest.objects.exclude(reply='').order_by('-replied_at')[:8],
+        # Everyone coming who has no table yet, for the line pointing to the Tables page.
+        'unseated': Guest.objects.filter(reply='yes', table__isnull=True).aggregate(
+            invitations=Count('id'), people=Sum('people', default=0)),
         'days': (WEDDING - timezone.localdate()).days,
         'reply_to': reply_to,
         'replies_close': settings.RSVP_CLOSES,
@@ -250,9 +253,14 @@ def guest_fix(request, pk):
     elif do == 'not-coming':
         guest.reply, guest.people, guest.replied_at = 'no', 0, now
         done = f"Saved: {guest.name}, can't come."
+        # Someone who can't come leaves their table, and the Tables page says which seat came free.
+        if seating.free_seats([guest], lambda guest, where: f"{guest.name} can't come now, so their seat at {where} is free again."):
+            done += ' Their seat is free again on the Tables page.'
     elif do == 'clear':
         guest.reply, guest.people, guest.message, guest.reply_language, guest.replied_at = '', 0, '', '', None
         done = f'The reply for {guest.name} is cleared. They can answer again on their link.'
+        if seating.free_seats([guest], lambda guest, where: f'The reply for {guest.name} was cleared, so their seat at {where} is free again.'):
+            done += ' Their seat is free again on the Tables page.'
     elif do == 'sent':
         guest.sent_at = guest.sent_at or now
         done = f'Marked as sent to {guest.name}.'
@@ -318,6 +326,9 @@ def guest_bulk(request):
         guests.update(side=side)
         done = f'{who} moved to {dict(SIDES).get(side, "no side")}.'
     elif do == 'clear':
+        seating.free_seats(guests.filter(table__isnull=False),
+                           lambda guest, where: f'The reply for {guest.name} was cleared, so their seat at {where} is free again.',
+                           lambda n: f'Replies were cleared for {n} guests who had a table, so their seats are free again.')
         guests.update(reply='', people=0, message='', reply_language='', replied_at=None)
         done = f'Replies cleared for {who}. They can answer again on their links.'
     else:
@@ -335,6 +346,8 @@ def send(request, pk):
     if not guest.phone:
         messages.error(request, f'{guest.name} has no WhatsApp number yet. Add it here first.')
         return redirect('couple:guest', guest.pk)
+    if request.POST.get('kind') in ('table', 'change'):
+        return send_table(request, guest, change=request.POST['kind'] == 'change')
     reminder = request.POST.get('kind') == 'reminder'
     now = timezone.now()
     if reminder:
@@ -343,6 +356,26 @@ def send(request, pk):
         guest.sent_at = now
     guest.save(update_fields=['reminded_at', 'sent_at'])
     return redirect(whatsapp.chat_url(guest, link_of(request, guest), reminder))
+
+
+def table_text(request, guest, table, change=False):
+    """A guest's table message, worded for the moment it is sent."""
+    plan, now = TablePlan.current(), timezone.localtime()
+    return whatsapp.table_message(guest, table, f'{link_of(request, guest)}#table', days=(WEDDING - now.date()).days,
+                                  hour=now.hour, show_map=plan.show_map, show_mates=plan.show_mates, change=change)
+
+
+def send_table(request, guest, change=False):
+    """WhatsApp, on a chat with the guest, with their table number written (or, for a guest moved since,
+    the change). The table it gave them is kept, to spot a move after it went out."""
+    table = guest.table if guest.reply == 'yes' else None
+    if table is None:
+        messages.error(request, f'{guest.name} has no table yet. Seat them first, then send it.')
+        return redirect('couple:tables')
+    text = table_text(request, guest, table, change)
+    guest.table_sent_at, guest.table_sent_number = timezone.now(), table.number
+    guest.save(update_fields=['table_sent_at', 'table_sent_number'])
+    return redirect(whatsapp.text_url(guest, text))
 
 
 @couple_only

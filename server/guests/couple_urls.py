@@ -1,7 +1,7 @@
 """The couple's pages, under /admin/ (see guests/dashboard.py)."""
 from django.urls import path
 
-from . import dashboard
+from . import dashboard, tables
 
 app_name = 'couple'
 urlpatterns = [
@@ -14,6 +14,17 @@ urlpatterns = [
     path('guests/<int:pk>/remove/', dashboard.guest_delete, name='guest_delete'),
     path('guests/<int:pk>/whatsapp/', dashboard.send, name='send'),
     path('guests/<int:pk>/fix/', dashboard.guest_fix, name='guest_fix'),
+    path('tables/', tables.page, name='tables'),
+    path('tables/send/', tables.page, {'view': 'send'}, name='tables_send'),
+    path('tables.json', tables.now, name='tables_now'),
+    path('tables/save/', tables.save, name='tables_save'),
+    path('tables/settings/', tables.plan_settings, name='tables_settings'),
+    path('tables/floor/', tables.floor, name='tables_floor'),
+    path('tables/notes/<int:pk>/read/', tables.note, name='tables_note'),
+    path('tables/message/<int:pk>/', tables.message, name='tables_message'),
+    path('tables/hotel/', tables.hotel, name='tables_hotel'),
+    path('tables/hotel.xlsx', tables.hotel_sheet, name='tables_hotel_sheet'),
+    path('tables/board/', tables.board, name='tables_board'),
     path('help/', dashboard.help_page, name='help'),
     path('where-replies-go/', dashboard.reply_numbers, name='numbers'),
     path('add-from-excel/', dashboard.import_sheet, name='import'),

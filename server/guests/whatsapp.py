@@ -56,3 +56,55 @@ def chat_url(guest, link, reminder=False):
     every emoji with a "?" box, so the guest received the message without a single one of them.
     """
     return f'https://api.whatsapp.com/send?phone={guest.phone}&text={quote(message(guest, link, reminder))}'
+
+
+# The table message, sent from the Tables page on the morning of the wedding (or the evening before) to
+# everyone who said yes, and the short one for a guest moved after theirs went out. English only, like
+# the invitation. {link} opens their invitation at their table (#table).
+TABLE = (
+    '{greeting}, {name}! 🌸\n'
+    '\n'
+    "{day}, and we can't wait to celebrate with you. ✨\n"
+    '\n'
+    'Your table: {where}\n'
+    '{seats}\n'
+    '\n'
+    '{lead}\n'
+    '{link}\n'
+    '\n'
+    'See you soon! 🤍\n'
+    'Naveen & Dulanjani 💍'
+)
+
+CHANGE = (
+    'Dear {name}, a small change from us: your table is now {where}. 🌸\n'
+    '\n'
+    '{lead}\n'
+    '{link}\n'
+    '\n'
+    'See you soon! 🤍\n'
+    'Naveen & Dulanjani'
+)
+
+
+def table_message(guest, table, link, *, days, hour, show_map, show_mates, change=False):
+    """The words of a guest's table message. days is how many days are left until the wedding and hour
+    the hour it is now, both Sri Lanka time, so the greeting fits when it is sent."""
+    if change:
+        where = 'with us, at our own table' if table.is_couple else f'Table {table.number}'
+        lead = 'See where it is 👇' if show_map else 'Your invitation 👇'
+        return CHANGE.format(name=guest.name, where=where, lead=lead, link=link)
+    greeting = 'Good morning' if hour < 12 else 'Good afternoon' if hour < 17 else 'Good evening'
+    day = 'Today is the day' if days <= 0 else 'Tomorrow is the day' if days == 1 else 'Our big day is almost here'
+    people = guest.people or guest.seats
+    seats = f"We've kept {people} seats for you there." if people > 1 else 'Your seat is waiting for you there.'
+    # The message only promises a map when the guest will really see one.
+    lead = ('See where it is in the Centrium Ballroom 👇' if show_map else
+            'See who you’re sitting with 👇' if show_mates else 'Your table is on your invitation too 👇')
+    where = 'With us, at our own table' if table.is_couple else f'Table {table.number}'
+    return TABLE.format(greeting=greeting, name=guest.name, day=day, where=where, seats=seats, lead=lead, link=link)
+
+
+def text_url(guest, text):
+    """WhatsApp, open on a chat with the guest and these words already written."""
+    return f'https://api.whatsapp.com/send?phone={guest.phone}&text={quote(text)}'

@@ -10,6 +10,7 @@
   <link rel="icon" href="/assets/materials/brass-seal-monogram-512.png">
   <link rel="preload" href="/assets/fonts/manrope-regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="{% static 'guests/couple.css' %}?v={{ asset_version }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
   {# One set of drawn icons for every page: 24px grid, 1.6 stroke, round ends. #}
@@ -32,6 +33,7 @@
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17.2v.1"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="3.6" r="1.5"/><circle cx="12" cy="20.4" r="1.5"/><circle cx="3.6" cy="12" r="1.5"/><circle cx="20.4" cy="12" r="1.5"/><circle cx="6.1" cy="6.1" r="1.5"/><circle cx="17.9" cy="17.9" r="1.5"/><circle cx="17.9" cy="6.1" r="1.5"/><circle cx="6.1" cy="17.9" r="1.5"/></symbol>
   </svg>
 
   <header class="bar">
@@ -42,10 +44,11 @@
     <form method="post" action="{% url 'account_logout' %}" class="sign-out">{% csrf_token %}
       <button class="button is-quiet is-small"><svg class="icon"><use href="#i-out"/></svg><span>Sign out</span></button>
     </form>
-    {# Five places, each with its word under its picture: nobody has to guess what an icon means. #}
+    {# Six places, each with its word under its picture: nobody has to guess what an icon means. #}
     <nav class="sections" aria-label="Pages">
       <a href="{% url 'couple:overview' %}"{% if section == 'overview' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-home"/></svg>Home</a>
       <a href="{% url 'couple:guests' %}"{% if section == 'guests' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-people"/></svg>Guests</a>
+      <a href="{% url 'couple:tables' %}"{% if section == 'tables' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-table"/></svg>Tables</a>
       <a href="{% url 'couple:import' %}"{% if section == 'import' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-upload"/></svg>Add from Excel</a>
       <a href="{% url 'couple:numbers' %}"{% if section == 'numbers' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-phone"/></svg>Reply numbers</a>
       <a href="{% url 'couple:help' %}"{% if section == 'help' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-help"/></svg>Help</a>
@@ -58,7 +61,7 @@
     </div>
   {% endif %}
 
-  <main class="page">{% block content %}{% endblock %}</main>
+  <main class="page{% block page_class %}{% endblock %}">{% block content %}{% endblock %}</main>
 
   <footer class="foot">
     <p>Stuck? <a href="{% url 'couple:help' %}">See what to do when something goes wrong</a>.</p>
@@ -66,5 +69,6 @@
   </footer>
 
   <script src="{% static 'guests/couple.js' %}?v={{ asset_version }}" defer></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

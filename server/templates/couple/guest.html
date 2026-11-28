@@ -43,6 +43,12 @@
         {% if guest.reply == 'yes' %}coming, {{ guest.people }} of {{ guest.seats }}, {{ guest.replied_at|date:"j M, g:i a" }}
         {% elif guest.reply == 'no' %}can't come, {{ guest.replied_at|date:"j M, g:i a" }}
         {% else %}not yet{% endif %}</li>
+      {# Where they sit, for anyone coming: set on the Tables page. #}
+      {% if guest.reply == 'yes' %}{% with seat=guest.table %}
+        <li class="{% if seat %}is-done{% endif %}"><span class="diamond" aria-hidden="true"></span><b>Table</b>
+          {% if seat %}{% if seat.is_couple %}at your own table{% else %}Table {{ seat.number }}{% endif %}{% if guest.table_sent_at %}, number sent {{ guest.table_sent_at|date:"j M, g:i a" }}{% endif %}{% else %}not seated yet{% endif %}
+          · <a href="{% url 'couple:tables' %}">Tables</a></li>
+      {% endwith %}{% endif %}
     </ol>
     {% if guest.stage == 'unsent' %}
       <form method="post" action="{% url 'couple:guest_fix' guest.pk %}" class="inline-fix">{% csrf_token %}
