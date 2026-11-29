@@ -86,7 +86,12 @@ codes). Nobody can sign up. Live account: `naveen`.
     split, each side's guests together). Tap a name, then a table that shows *Seat here* (or drag with a
     mouse); a seated name can be moved or sent back to Still to seat. *Change* on a table sets its chairs
     or removes it; *Change how many* sets the number of tables and chairs at each, checked against the
-    people coming and everyone invited. *Find a guest* searches everyone coming.
+    people coming and everyone invited; *Start again* takes everyone off their tables, or removes every
+    table as on the first day (the couple's own stays). *Find a guest or table* searches everyone coming,
+    or finds a table by its number. Names new since the last visit say whose side they're on. On a phone
+    the list doesn't scroll inside the page (first six, then *Show all*), and a picked-up name brings up
+    a bar at the foot of the screen with every table that has room for them as a button, best fit first.
+    *Clear the map* on the Hall map tab clears only the map: who sits where stays.
   - *Send table numbers*: when tables appear on guests' links and whether they see tablemates (under
     *Change*), the next guest to send at the top, then everyone grouped: moved since sent (*Send the
     change*), to send, can't send yet (no table or no number), sent.

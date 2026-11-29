@@ -74,12 +74,13 @@
         </div>
         <p class="setup-sum" id="setup-sum" aria-live="polite"></p>
         <div class="confirm" id="setup-confirm" hidden></div>
+        <div class="setup-reset" id="setup-reset" hidden></div>
         <div class="setup-foot"><button type="button" class="button" data-act="setup-done"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Done</span></button></div>
       </div>
     </section>
 
     <div class="seat-bar">
-      <label class="tsearch" for="q"><span class="visually-hidden">Find a guest</span><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Find a guest" autocomplete="off" enterkeyhint="search"></label>
+      <label class="tsearch" for="q"><span class="visually-hidden">Find a guest or a table</span><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Find a guest or table" autocomplete="off" enterkeyhint="search"></label>
       <p class="seat-hint" id="seat-hint"></p>
     </div>
 
@@ -157,12 +158,13 @@
           </div>
           <div class="build-more">
             <button type="button" class="text-button" data-act="arrange-rows"><svg class="icon" aria-hidden="true"><use href="#i-rows"/></svg>Set the round tables out in rows</button>
-            <button type="button" class="text-button is-danger" data-act="clear-room"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Start again from an empty hall</button>
+            <button type="button" class="text-button is-danger" data-act="clear-room"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Clear the map</button>
           </div>
           <div class="confirm" id="clear-confirm" hidden></div>
           <div class="build-bg" id="build-bg"></div>
           <input type="file" id="bg-file" accept="image/*" class="visually-hidden" tabindex="-1" aria-label="The hotel's floor plan, as a photo or screenshot">
         </div>
+        <p class="phone-note">Moving things on the map is easier on a computer, where the hall is bigger.</p>
         <p class="r-hint" id="r-hint"></p>
         <div class="plan-wrap"><svg id="floor" viewBox="0 0 900 1040" role="group" aria-label="The hall, with everything in it"></svg></div>
         <div class="r-foot">

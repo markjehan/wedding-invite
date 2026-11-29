@@ -34,7 +34,7 @@ let version=0,stamp='';
 const ui={view:VIEWS.includes(boot.view)?boot.view:'seat',
   // Seating: the guest picked up (a tap) or being dragged, the table being changed, a removal waiting for
   // its yes, the box that says how many tables, and what the lists are narrowed to.
-  picked:null,dragId:null,editing:null,confirm:null,setup:false,pending:null,side:'',q:'',
+  picked:null,dragId:null,editing:null,confirm:null,setup:false,pending:null,side:'',q:'',reset:null,showAll:false,
   // Sending
   sendSide:'',reveal:false,
   // The hall map
@@ -58,7 +58,12 @@ const nextNumber=()=>{const taken=new Set(guestTables().map(t=>t.n));let n=1;whi
 // A new piece's name: short, unique, and safe in an address.
 const newKey=p=>p+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const geo=()=>M.geo(ui.s);
-const matches=g=>!ui.q||g.name.toLowerCase().includes(ui.q)||(g.si||'').toLowerCase().includes(ui.q);
+// "12" or "table 12" in the search box finds that table; anything else is looked for in the names.
+const tableQuery=()=>{const m=ui.q.match(/^(?:table\s*)?(\d{1,3})$/);return m?+m[1]:null;};
+const matches=g=>!ui.q||(tableQuery()==null&&(g.name.toLowerCase().includes(ui.q)||(g.si||'').toLowerCase().includes(ui.q)));
+// A phone (or a narrow window): one column, and a bar at the foot of the screen for whoever is picked up.
+const PHONE=matchMedia('(max-width:899px)');
+const sideName=g=>g.side==='bride'?'Bride’s side':g.side==='groom'?'Groom’s side':'';
 
 function load(st){
   version=st.version;if(st.stamp)stamp=st.stamp;
@@ -316,13 +321,15 @@ function sideWords(list){
   const s=new Set(list.map(g=>g.side).filter(x=>x==='bride'||x==='groom'));
   return s.size===2?'Both sides':s.has('bride')?'Bride’s side':s.has('groom')?'Groom’s side':'';
 }
-// A guest as a name to tap: how many people the invitation brings, and New for a yes since the last visit.
-function chip(g){
+// A guest as a name to tap: how many people the invitation brings, New for a yes since the last visit, and
+// whose side they're on wherever the list isn't already sorted by side.
+function chip(g,withSide){
   const cls=['gchip'];
   if(ui.picked===g.id)cls.push('is-picked');
   if(ui.dragId===g.id)cls.push('is-ghosted');
   if(ui.q&&matches(g))cls.push('is-match');
-  return `<button type="button" class="${cls.join(' ')}" data-guest="${g.id}" aria-pressed="${ui.picked===g.id}"><span class="gname">${esc(g.name)}</span>${g.isNew&&!g.table?'<span class="tag-new">New</span>':''}<span class="ppl">${icon('i-person')}<span>${g.people}</span><span class="visually-hidden"> ${g.people===1?'person':'people'}</span></span></button>`;
+  const side=withSide?sideName(g)||'No side set':'';
+  return `<button type="button" class="${cls.join(' ')}" data-guest="${g.id}" aria-pressed="${ui.picked===g.id}"><span class="gwho"><span class="gname">${esc(g.name)}</span>${side?`<span class="gside is-${g.side==='bride'||g.side==='groom'?g.side:'none'}">${side}</span>`:''}</span>${g.isNew&&!g.table?'<span class="tag-new">New</span>':''}<span class="ppl">${icon('i-person')}<span>${g.people}</span><span class="visually-hidden"> ${g.people===1?'person':'people'}</span></span></button>`;
 }
 function block(t,moving){
   const here=at(t).sort((a,b)=>a.name.localeCompare(b.name)),u=used(t),c=cap(t),left=c-u,id=esc(t.id),editing=ui.editing===t.id;
@@ -363,7 +370,7 @@ function confirmRemove(t){
 function renderChart(){
   const moving=ui.picked!=null?guest(ui.picked):ui.dragId!=null?guest(ui.dragId):null;
   const list=[...T].sort((a,b)=>(b.couple?1:0)-(a.couple?1:0)||a.n-b.n);
-  const shown=ui.q?list.filter(t=>at(t).some(matches)):list;
+  const tq=tableQuery(),shown=tq!=null?list.filter(t=>!t.couple&&t.n===tq):ui.q?list.filter(t=>at(t).some(matches)):list;
   let h='';
   if(!ui.q&&!T.some(t=>t.couple))h+=`<li class="tb is-missing"><p><b>Your own table isn’t here.</b> Put it back, and the two of you sit side by side.</p><button type="button" class="button is-quiet is-small" data-act="add-couple">${icon('i-rings')}<span>Add your table</span></button></li>`;
   h+=shown.map(t=>block(t,moving)).join('');
@@ -412,7 +419,7 @@ function renderStatus(){
     else room=`<p class="st-room is-ok">${icon('i-check')}<span>Room for everyone invited${waiting?`, even if all ${waiting} still to reply say yes`:''}.</span></p>`;
   }
   $('#st-tables').innerHTML=`<h2 class="st-line">${line}</h2>${tables.length?`<p class="st-seats">${plural(seats,'seat','seats')} for guests</p>`:''}${room}
-    <button type="button" class="button is-quiet is-small" data-act="setup" aria-expanded="${ui.setup}" aria-controls="setup">${ui.setup?'Close':tables.length?'Change how many':'Set out your tables'}</button>`;
+    <div class="st-btns"><button type="button" class="button is-quiet is-small" data-act="setup" aria-expanded="${ui.setup}" aria-controls="setup">${ui.setup?'Close':tables.length?'Change how many':'Set out your tables'}</button>${!ui.setup&&(tables.length||all.some(g=>g.table))?`<button type="button" class="text-button" data-act="reset-open">Start again</button>`:''}</div>`;
 }
 function renderSetup(){
   const box=$('#setup');box.hidden=!ui.setup;
@@ -439,6 +446,16 @@ function renderSetup(){
     pc.innerHTML=`<p>Going down to ${ui.pending} takes away ${which}. ${plural(sitting.length,'invitation','invitations')} sitting there ${sitting.length===1?'goes':'go'} back to Still to seat.</p><div><button type="button" class="button is-danger is-small" data-act="tables-confirm">Take ${gone.length===1?'it':'them'} away</button><button type="button" class="button is-quiet is-small" data-act="tables-cancel">Keep ${n} tables</button></div>`;
     pc.hidden=false;
   }else pc.hidden=true;
+  // Start again: everyone off their tables (the tables stay), or no tables at all, as on the first day.
+  const rs=$('#setup-reset'),seatedN=G.filter(g=>g.table).length,them=seatedN===1?'the 1 invitation':`all ${seatedN} invitations`;
+  if(ui.reset){
+    const all=ui.reset==='all';
+    rs.innerHTML=`<div class="confirm"><p>${all
+      ?`Start again with no tables? ${n===1?'The 1 table goes':`All ${n} tables go`}${seatedN?`, and ${them} at them ${seatedN===1?'goes':'go'} back to Still to seat`:''}. Your own table stays.`
+      :`Take ${them} off ${seatedN===1?'its table':'their tables'}? The tables stay as they are, and everyone goes back to Still to seat.`} Undo brings it all back.</p><div><button type="button" class="button is-danger is-small" data-act="reset-yes">${all?'Start again':'Take everyone off'}</button><button type="button" class="button is-quiet is-small" data-act="reset-no">Keep everything</button></div></div>`;
+  }
+  else rs.innerHTML=seatedN||n?`<p class="setup-q">Start again</p><div class="reset-acts">${seatedN?`<button type="button" class="button is-quiet is-small" data-act="reset-ask" data-kind="seats">Take everyone off their tables</button>`:''}${n?`<button type="button" class="button is-quiet is-small" data-act="reset-ask" data-kind="all">Start again with no tables</button>`:''}</div>`:'';
+  rs.hidden=!rs.innerHTML;
 }
 
 /* ---------- Still to seat ---------- */
@@ -454,10 +471,19 @@ function renderList(){
   $$('[data-act="side"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===ui.side));
   const ul=$('#w-list');
   if(!all.length){ul.innerHTML=G.length?`<li class="w-done">${icon('i-check')}<p><b>Everyone has a seat.</b> Anyone who says yes from now on appears here.</p></li>`:`<li class="w-done is-plain"><p>Guests appear here as soon as they say yes.</p></li>`;return;}
-  const list=all.filter(g=>(!ui.side||g.side===ui.side)&&matches(g));
+  const list=all.filter(g=>(!ui.side||g.side===ui.side)&&(tableQuery()!=null||matches(g)));
   if(!list.length){ul.innerHTML=`<li class="w-done is-plain"><p>${ui.q?'Nobody still to seat has that name.':'Nobody from this side is waiting.'}</p></li>`;return;}
-  const groups=[['New since you last looked',list.filter(g=>g.isNew)],['Bride’s side',list.filter(g=>!g.isNew&&g.side==='bride')],['Groom’s side',list.filter(g=>!g.isNew&&g.side==='groom')],['No side set',list.filter(g=>!g.isNew&&g.side!=='bride'&&g.side!=='groom')]].filter(([,l])=>l.length);
-  ul.innerHTML=groups.map(([label,l])=>(groups.length>1?`<li class="w-group">${label}</li>`:'')+l.sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<li>${chip(g)}</li>`).join('')).join('');
+  // New ones first, each saying whose side they're on; then everyone else under their side.
+  const groups=[['New since you last looked',list.filter(g=>g.isNew),true],['Bride’s side',list.filter(g=>!g.isNew&&g.side==='bride')],['Groom’s side',list.filter(g=>!g.isNew&&g.side==='groom')],['No side set',list.filter(g=>!g.isNew&&g.side!=='bride'&&g.side!=='groom')]].filter(([,l])=>l.length);
+  // On a phone the list never scrolls inside the page: the first few, then Show all.
+  const limit=PHONE.matches&&!ui.showAll?6:Infinity;let shown=0,h='';
+  for(const [label,l,withSide] of groups){
+    if(shown>=limit)break;
+    const part=l.sort((a,b)=>a.name.localeCompare(b.name)).slice(0,limit-shown);shown+=part.length;
+    h+=(groups.length>1||withSide?`<li class="w-group">${label}</li>`:'')+part.map(g=>`<li>${chip(g,withSide)}</li>`).join('');
+  }
+  if(shown<list.length)h+=`<li><button type="button" class="w-more" data-act="show-all">Show all ${list.length}</button></li>`;
+  ul.innerHTML=h;
 }
 // Beside the search: the one instruction; or who is picked up, with what can be done with them (on a phone
 // that is the bar at the foot of the screen instead); or, while searching, where each person found sits.
@@ -469,26 +495,47 @@ function renderHint(){
   const el=$('#seat-hint'),g=ui.picked!=null?guest(ui.picked):null;
   $('.seat-bar').classList.toggle('is-picking',!!g);
   if(g){
-    const t=g.table&&tableOf(g.table);
-    el.innerHTML=`<span class="hint-text"><b>${esc(g.name)}</b> (${plural(g.people,'person','people')})${t?`, at ${esc(nameOf(t))} now`:''}: tap a table that shows <b>Seat here</b>.</span><span class="hint-acts">${pickedActs(g)}</span>`;
+    const t=g.table&&tableOf(g.table),side=sideName(g);
+    el.innerHTML=`<span class="hint-text"><b>${esc(g.name)}</b> (${plural(g.people,'person','people')}${side?`, ${side}`:''})${t?`, at ${esc(nameOf(t))} now`:''}: ${PHONE.matches?'choose a table in the bar below.':'tap a table that shows <b>Seat here</b>.'}</span><span class="hint-acts">${pickedActs(g)}</span>`;
     return;
   }
   if(ui.q){
+    const tq=tableQuery();
+    if(tq!=null){
+      const t=guestTables().find(x=>x.n===tq),f=t&&free(t);
+      el.innerHTML=`<span class="hint-text">${t?`<b>${esc(NameOf(t))}</b>: ${plural(used(t),'person','people')}, ${f>0?`${plural(f,'seat','seats')} free`:f===0?'full':`${plural(-f,'person','people')} more than chairs`}.`:`There’s no Table ${tq}.`}</span>`;
+      return;
+    }
     const found=G.filter(matches).sort((a,b)=>a.name.localeCompare(b.name));
     if(!found.length){el.innerHTML=`<span class="hint-text">Nobody coming has that name. They may not have said yes yet: <a href="${URLS.guests}?q=${encodeURIComponent(ui.q)}">look on Guests</a>.</span>`;return;}
     el.innerHTML=`<span class="hint-text">${found.slice(0,3).map(g=>{const t=g.table&&tableOf(g.table);return `<b>${esc(g.name)}</b>: ${t?esc(nameOf(t)):'still to seat'}`;}).join(' · ')}${found.length>3?` · and ${found.length-3} more`:''}</span>`;
     return;
   }
-  el.innerHTML='<span class="hint-text"><b>Tap a name, then tap a table.</b> With a mouse, you can drag names too.</span>';
+  el.innerHTML='<span class="hint-text"><b>Tap a name, then tap a table.</b><span class="only-mouse"> With a mouse, you can drag names too.</span></span>';
 }
+// Where someone picked up could go, best first: a table their own side has started, then an empty one,
+// then any other with room; the snuggest fit first, then the lowest number. Your own table comes last.
+function roomFor(g){
+  return T.filter(t=>t.id!==g.table&&free(t)>=g.people).map(t=>{
+    const sides=new Set(at(t).map(x=>x.side)),taken=sides.size>0;
+    return {t,rank:t.couple?0:taken&&sides.has(g.side)?(sides.size===1?4:3):taken?1:2,spare:free(t)-g.people};
+  }).sort((a,b)=>b.rank-a.rank||a.spare-b.spare||a.t.n-b.t.n).map(x=>x.t);
+}
+// On a phone, the bar at the foot of the screen: who is picked up, and every table with room for them as a
+// button, so nobody has to scroll through all the tables to find one.
 function renderPicked(){
   const el=$('#picked'),g=ui.picked!=null?guest(ui.picked):null;
   document.body.classList.toggle('has-picked',!!g);
   if(!g){el.hidden=true;return;}
-  el.innerHTML=`<div class="picked-main"><p class="picked-who"><b>${esc(g.name)}</b> <span>${plural(g.people,'person','people')}${g.table?`, at ${esc(nameOf(tableOf(g.table)))} now`:''}</span></p>
-    <p class="picked-do">${g.table?'Tap another table to move them.':'Now tap a table that shows Seat here.'}</p></div>
-    <span class="picked-acts">${pickedActs(g)}</span>`;
-  el.hidden=false;if(matchMedia('(max-width:899px)').matches)$('#toast').hidden=true;
+  const fits=roomFor(g),side=sideName(g);
+  el.innerHTML=`<div class="picked-main"><p class="picked-who"><b>${esc(g.name)}</b></p><p class="picked-meta">${plural(g.people,'person','people')}${side?` · ${side}`:''}${g.table?` · at ${esc(nameOf(tableOf(g.table)))} now`:''}</p></div>
+    <button type="button" class="button is-quiet is-small picked-cancel" data-act="unpick">Cancel</button>
+    <p class="picked-do">${fits.length?(g.table?'Move them to:':'Seat them at:'):`No table has ${plural(g.people,'seat','seats')} free for them. Add a table, or add chairs to one.`}</p>
+    <div class="picked-tables" role="group" aria-label="Tables with room">${fits.length?fits.map(t=>`<button type="button" class="pick-table" data-act="seat-here" data-table="${esc(t.id)}"><b>${esc(NameOf(t))}</b><span>${free(t)===cap(t)?'empty':`${free(t)} free`}</span></button>`).join(''):`<button type="button" class="pick-table is-add" data-act="add-table">${icon('i-plus')}<b>Add a table</b></button>`}</div>
+    ${g.table?`<span class="picked-acts is-links"><button type="button" class="text-button" data-act="unseat" data-guest="${g.id}">Back to Still to seat</button><a class="text-button" href="${esc(g.path)}#table" target="_blank" rel="noopener">See what they’ll see</a></span>`:''}`;
+  el.hidden=false;if(PHONE.matches)$('#toast').hidden=true;
+  // A new person picked up starts the row of tables from its beginning.
+  const row=el.querySelector('.picked-tables');if(row)row.scrollLeft=0;
 }
 function renderNotes(){
   const fresh=G.filter(g=>g.isNew&&!g.table),parts=[];
@@ -557,7 +604,7 @@ function renderPlan(){
     +T.filter(t=>t.x!=null).map(tableSVG).join('')+emptySVG();
   const hasCouple=!!T.find(t=>t.couple),ac=$('#add-couple');ac.disabled=hasCouple;ac.querySelector('span').textContent=hasCouple?'Your table is in':'Your table';
   const c=$('#clear-confirm');
-  if(ui.clearing){c.innerHTML=`<p>Start again from an empty hall? Every table and piece goes, and everyone goes back to Still to seat. Undo brings it all back.</p><div><button type="button" class="button is-danger is-small" data-act="clear-yes">Empty the hall</button><button type="button" class="button is-quiet is-small" data-act="clear-no">Keep it</button></div>`;c.hidden=false;}
+  if(ui.clearing){c.innerHTML=`<p>Clear the map? The stage, dance floor, bar and entrance go, and the tables are set out in plain rows again. Who sits where doesn’t change. Undo brings it back.</p><div><button type="button" class="button is-danger is-small" data-act="clear-yes">Clear the map</button><button type="button" class="button is-quiet is-small" data-act="clear-no">Keep it</button></div>`;c.hidden=false;}
   else c.hidden=true;
   const hint=$('#r-hint');
   hint.textContent=CLASH.size?'Some pieces are on top of each other, shown in red. Drag them apart, or press Set the round tables out in rows.':'Drag anything to where it stands in the hall. Tap it to change, turn or remove it.';
@@ -784,7 +831,7 @@ let toastTimer;
 function toast(html,withUndo=true,stay=false){
   const el=$('#toast');
   el.innerHTML=`<span>${html}</span>${withUndo&&ui.undo?`<button type="button" class="text-button" data-act="undo">${icon('i-undo')}Undo</button>`:''}`;
-  if(ui.picked==null||!matchMedia('(max-width:899px)').matches)el.hidden=false;
+  if(ui.picked==null||!PHONE.matches)el.hidden=false;
   clearTimeout(toastTimer);if(!stay)toastTimer=setTimeout(()=>{el.hidden=true;},6500);
 }
 let lastFocus=null;
@@ -840,8 +887,21 @@ const ACT={
     ui.hidden.add(+id);renderNotes();
     call(urlFor(URLS.note,id),{}).catch(()=>{});
   },
-  setup:()=>{ui.setup=!ui.setup;ui.pending=null;renderStatus();renderSetup();if(ui.setup)$('#n-tables').focus({preventScroll:true});},
-  'setup-done':()=>{ui.setup=false;ui.pending=null;renderStatus();renderSetup();$('#chart').scrollIntoView({behavior:smooth(),block:'nearest'});},
+  setup:()=>{ui.setup=!ui.setup;ui.pending=null;ui.reset=null;renderStatus();renderSetup();if(ui.setup&&!PHONE.matches)$('#n-tables').focus({preventScroll:true});},
+  'setup-done':()=>{ui.setup=false;ui.pending=null;ui.reset=null;renderStatus();renderSetup();$('#chart').scrollIntoView({behavior:smooth(),block:'nearest'});},
+  'reset-open':()=>{ui.setup=true;ui.pending=null;ui.reset=null;renderStatus();renderSetup();$('#setup-reset').scrollIntoView({behavior:smooth(),block:'center'});},
+  'reset-ask':el=>{ui.reset=el.dataset.kind;renderSetup();},
+  'reset-no':()=>{ui.reset=null;renderSetup();},
+  'reset-yes':()=>{
+    if(!ui.reset)return;
+    const all=ui.reset==='all';ui.reset=null;
+    snapshot();G.forEach(g=>{g.table=null;});
+    if(all){T=T.filter(t=>t.couple);if(!T.length)addCouple();}
+    ui.picked=null;ui.editing=null;ui.confirm=null;ui.selected=null;ui.pending=null;ui.showAll=false;
+    renderAll();persist();
+    toast(all?'Started again: no tables yet, and everyone is under Still to seat.':'Everyone is back under Still to seat. The tables are as they were.');
+  },
+  'show-all':()=>{ui.showAll=true;renderList();},
   'edit-table':el=>{const id=el.dataset.table;ui.editing=ui.editing===id?null:id;ui.confirm=null;renderChart();},
   close:()=>{ui.selected=null;ui.selFeat=null;ui.confirm=null;renderAll();},
   seats:el=>{const t=tableFrom(el);if(!t)return;const v=clamp(t.seats+(+el.dataset.d),t.couple?2:1,t.couple?12:t.shape==='long'?30:16);if(v===t.seats)return;snapshot();t.seats=v;renderAll();persist();},
@@ -896,7 +956,11 @@ const ACT={
   },
   'clear-room':()=>{ui.clearing=true;renderPlan();},
   'clear-no':()=>{ui.clearing=false;renderPlan();},
-  'clear-yes':()=>{snapshot();G.forEach(g=>{g.table=null;});T=[];R=[];ui.selected=null;ui.selFeat=null;ui.editing=null;ui.confirm=null;ui.clearing=false;renderAll();persist();toast('An empty hall. Add your own table first, then the rest.');},
+  'clear-yes':()=>{
+    snapshot();R=[];const c=T.find(t=>t.couple);if(c){c.x=450;c.y=200;}arrangeRound();
+    ui.selected=null;ui.selFeat=null;ui.confirm=null;ui.clearing=false;renderAll();persist();
+    toast('The map is clear, and the tables are set out in rows. Who sits where hasn’t changed.');
+  },
   'feat-size':el=>{const f=featOf(ui.selFeat);if(!f)return;const k=clamp(Math.round(((f.k||1)+(+el.dataset.d)*0.1)*10)/10,0.6,1.6);if(k===f.k)return;snapshot();f.k=k;renderAll();persist();},
   turn:()=>{
     const f=ui.selFeat?featOf(ui.selFeat):null,t=ui.selected?tableOf(ui.selected):null;
@@ -945,7 +1009,11 @@ document.addEventListener('click',e=>{
     else if(c&&+c.dataset.guest===ui.picked){ui.picked=null;renderAll();}
     return;
   }
-  if(c&&c.closest('#view-seat')){const id=+c.dataset.guest;ui.picked=ui.picked===id?null:id;ui.editing=null;ui.confirm=null;renderAll();return;}
+  if(c&&c.closest('#view-seat')){
+    // A name found by searching: the phone's keyboard goes away, so the bar of tables at the foot shows.
+    const typing=document.activeElement;if(typing&&typing.matches('input,select,textarea'))typing.blur();
+    const id=+c.dataset.guest;ui.picked=ui.picked===id?null:id;ui.editing=null;ui.confirm=null;renderAll();return;
+  }
   if(e.target.closest('#floor')&&!e.target.closest('[data-item],[data-table]')&&(ui.selected||ui.selFeat)){ui.selected=null;ui.selFeat=null;ui.confirm=null;renderAll();}
 });
 $('#floor').addEventListener('keydown',e=>{
@@ -1046,6 +1114,8 @@ $('#floor').addEventListener('pointerdown',e=>{
   };
   el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
 });
+// On a touch screen a finger on the empty floor still scrolls the page; one on a piece moves the piece.
+$('#floor').addEventListener('touchmove',e=>{if(building)e.preventDefault();},{passive:false});
 
 $('#q').addEventListener('input',e=>{ui.q=e.target.value.trim().toLowerCase();ui.editing=null;renderList();renderHint();renderChart();});
 // The hotel's plan: a photo or screenshot, made smaller on this device, then kept with the plan so the
@@ -1096,6 +1166,8 @@ $('#mates').addEventListener('change',e=>saveSettings({mates:e.target.checked}))
 // What stays in view while scrolling sits just under the menu bar, whatever height the bar has.
 const barHeight=()=>{const bar=$('.bar');if(bar)document.documentElement.style.setProperty('--bar-h',bar.offsetHeight+'px');};
 barHeight();addEventListener('resize',barHeight);
+// Turning a phone, or narrowing a window past a phone's width, swaps the two ways of picking a table.
+if(PHONE.addEventListener)PHONE.addEventListener('change',()=>renderAll());else if(PHONE.addListener)PHONE.addListener(()=>renderAll());
 load(boot.state);
 // The first visit starts with the two of you, side by side, always together.
 if(version===0&&!T.length&&!R.length){addCouple();persist();}
