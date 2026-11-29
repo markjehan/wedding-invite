@@ -137,6 +137,8 @@
 .seat-grid.is-done{grid-template-columns:minmax(0,1fr)}
 .waiting{display:flex;flex-direction:column;min-width:0;transition:box-shadow .15s ease,border-color .15s ease}
 .seat-grid.is-done .waiting{display:none}
+/* On one column, a table found by its number comes straight under the search, not after the list. */
+@container (max-width:851.98px){.seat-grid.is-finding-table .waiting{display:none}}
 .waiting.is-dropping{border-color:var(--gold);box-shadow:0 0 0 3px var(--pick-ring)}
 .w-head{padding:16px 16px 12px;display:grid;gap:8px;border-bottom:1px solid var(--rule)}
 .w-head h2{font-size:19px;display:flex;align-items:center;gap:8px}

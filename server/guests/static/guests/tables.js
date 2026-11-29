@@ -464,6 +464,7 @@ function renderList(){
   $('#w-count').textContent=all.length;
   $('#w-sub').textContent=all.length?`${plural(n,'person','people')}, from ${plural(all.length,'invitation','invitations')}`:'';
   $('#seat-grid').classList.toggle('is-done',!all.length);
+  $('#seat-grid').classList.toggle('is-finding-table',tableQuery()!=null);
   // The side buttons only when there's a choice to make: guests from both sides waiting.
   const both=all.some(g=>g.side==='bride')&&all.some(g=>g.side==='groom');
   $('#w-sides').hidden=!both;
@@ -824,7 +825,32 @@ function renderTabs(){
   c.textContent=n;c.hidden=!n;
   $('#undo').hidden=!ui.undo;
 }
-function renderAll(){renderTabs();renderNotes();renderStatus();renderSetup();renderList();renderHint();renderChart();renderPicked();renderSend();renderPlan();renderPanel();}
+// When the page is drawn again, whatever the person was looking at stays where it was on the screen: the
+// first block that starts below the bar at the top (a note, the totals, the search, the list, a table card),
+// or else the one running across the top of the screen. At the very top of the page nothing is held, so
+// the page opens at its top. Without this Safari moved the page when the list and the tables were
+// redrawn together: a tap on a name sent the page up the screen.
+const ANCHORS='#notes,.status,.seat-bar,.waiting,#chart .tb[data-table],#chart .tb-add,#view-send,#view-hall';
+function steady(draw){
+  if(window.scrollY<=0){draw();return;}
+  const head=$('.bar'),line=head?head.getBoundingClientRect().bottom:0,y=window.scrollY;
+  let held=null,top=0,across=null,acrossTop=0;
+  for(const el of $$(ANCHORS)){
+    const r=el.getBoundingClientRect();
+    if(!r.height||r.bottom<=line||r.top>=innerHeight)continue;
+    if(r.top>=line){held=el;top=r.top;break;}
+    if(!across){across=el;acrossTop=r.top;}
+  }
+  if(!held&&across){held=across;top=acrossTop;}
+  const table=held&&held.dataset.table,adding=held&&held.classList.contains('tb-add');
+  draw();
+  // A table card is drawn anew, so it is found again by its table; the other blocks stay the same boxes.
+  const now=!held?null:held.isConnected?held:table!=null?$(`#chart .tb[data-table="${CSS.escape(table)}"]`):adding?$('#chart .tb-add'):null;
+  const r=now&&now.getBoundingClientRect();
+  if(r&&r.height){const d=r.top-top;if(Math.abs(d)>1)window.scrollBy(0,d);}
+  else{void document.documentElement.offsetHeight;if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);}
+}
+function renderAll(){steady(()=>{renderTabs();renderNotes();renderStatus();renderSetup();renderList();renderHint();renderChart();renderPicked();renderSend();renderPlan();renderPanel();});}
 
 /* ---------- What people do ---------- */
 let toastTimer;
@@ -879,7 +905,7 @@ const ACT={
     history.replaceState(null,'',ui.view==='seat'?base:`${base}${ui.view}/`);
     if(el.closest('.view'))root.scrollIntoView({behavior:smooth(),block:'start'});
   },
-  side:el=>{ui.side=el.dataset.side;renderList();},
+  side:el=>{ui.side=el.dataset.side;steady(renderList);},
   'send-side':el=>{ui.sendSide=el.dataset.side;renderSend();},
   dismiss:el=>{
     const id=el.dataset.note;
@@ -901,8 +927,8 @@ const ACT={
     renderAll();persist();
     toast(all?'Started again: no tables yet, and everyone is under Still to seat.':'Everyone is back under Still to seat. The tables are as they were.');
   },
-  'show-all':()=>{ui.showAll=true;renderList();},
-  'edit-table':el=>{const id=el.dataset.table;ui.editing=ui.editing===id?null:id;ui.confirm=null;renderChart();},
+  'show-all':()=>{ui.showAll=true;steady(renderList);},
+  'edit-table':el=>{const id=el.dataset.table;ui.editing=ui.editing===id?null:id;ui.confirm=null;steady(renderChart);},
   close:()=>{ui.selected=null;ui.selFeat=null;ui.confirm=null;renderAll();},
   seats:el=>{const t=tableFrom(el);if(!t)return;const v=clamp(t.seats+(+el.dataset.d),t.couple?2:1,t.couple?12:t.shape==='long'?30:16);if(v===t.seats)return;snapshot();t.seats=v;renderAll();persist();},
   unseat:el=>unseat(+el.dataset.guest),
@@ -1035,7 +1061,7 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if(!$('#modal').hidden){closeModal();return;}
   if(ui.picked!=null){ui.picked=null;renderAll();return;}
-  if(ui.editing){ui.editing=null;ui.confirm=null;renderChart();return;}
+  if(ui.editing){ui.editing=null;ui.confirm=null;steady(renderChart);return;}
   if(ui.setup&&guestTables().length){ui.setup=false;ui.pending=null;renderStatus();renderSetup();return;}
   if(ui.selected||ui.selFeat){ui.selected=null;ui.selFeat=null;ui.confirm=null;renderAll();}
 });
@@ -1062,7 +1088,7 @@ document.addEventListener('pointermove',e=>{
     drag.on=true;ui.picked=null;
     const gh=drag.chip.cloneNode(true);gh.classList.add('ghost');gh.classList.remove('is-picked','is-match');gh.style.width=drag.chip.offsetWidth+'px';
     document.body.appendChild(gh);drag.ghost=gh;document.body.classList.add('is-dragging');
-    ui.dragId=drag.id;renderChart();renderList();renderPicked();
+    ui.dragId=drag.id;steady(()=>{renderChart();renderList();renderPicked();});
   }
   drag.ghost.style.transform=`translate(${e.clientX+10}px,${e.clientY+8}px) rotate(-2deg)`;
   const hit=document.elementFromPoint(e.clientX,e.clientY),tbl=hit&&hit.closest('#chart .tb[data-table]'),list=hit&&hit.closest('.waiting');
@@ -1117,7 +1143,7 @@ $('#floor').addEventListener('pointerdown',e=>{
 // On a touch screen a finger on the empty floor still scrolls the page; one on a piece moves the piece.
 $('#floor').addEventListener('touchmove',e=>{if(building)e.preventDefault();},{passive:false});
 
-$('#q').addEventListener('input',e=>{ui.q=e.target.value.trim().toLowerCase();ui.editing=null;renderList();renderHint();renderChart();});
+$('#q').addEventListener('input',e=>{ui.q=e.target.value.trim().toLowerCase();ui.editing=null;steady(()=>{renderList();renderHint();renderChart();});});
 // The hotel's plan: a photo or screenshot, made smaller on this device, then kept with the plan so the
 // other phone sees it too.
 async function sendFloor(picture){
