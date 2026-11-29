@@ -1,5 +1,6 @@
-"""The Tables page, under /admin/tables/: seating everyone who said yes, building the room they sit in,
-sending each guest their table number, and the lists for the hotel and the entrance board.
+"""The Tables page, under /admin/tables/: seating everyone who said yes, sending each guest their table
+number, the map of the hall (which guests only see once the couple say it matches), and the lists for
+the hotel and the entrance board.
 
 The page itself (static/guests/tables.js) holds the plan while it is used and sends all of it after each
 change (save); seating.py checks it and keeps it. Every address here needs the couple's sign-in and code.
@@ -66,7 +67,7 @@ def page(request, view='seat'):
                 'note': reverse('couple:tables_note', args=[0]), 'message': reverse('couple:tables_message', args=[0]),
                 'send': reverse('couple:send', args=[0]), 'guest': reverse('couple:guest', args=[0]),
                 'hotel': reverse('couple:tables_hotel'), 'hotelSheet': reverse('couple:tables_hotel_sheet'),
-                'board': reverse('couple:tables_board'),
+                'board': reverse('couple:tables_board'), 'guests': reverse('couple:guests'),
             },
         },
         'days': (WEDDING - timezone.localdate()).days,
@@ -196,13 +197,14 @@ def _waiting():
 
 @couple_only
 def hotel(request):
-    """For Avenra Gardens: the room plan, then every table with who sits there and how many, ready to
-    print or save as a PDF."""
+    """For Avenra Gardens: every table with who sits there and how many, ready to print or save as a PDF.
+    The map of the hall goes on it only once the couple have said it matches the hall (the same switch
+    that shows it to guests): a map that might not be the hall would only send the hotel the wrong way."""
     tables = _seated()
     plan = TablePlan.current()
     return render(request, 'couple/tables_hotel.html', {
         'tables': tables, 'people': sum(table.count for table in tables), 'waiting': _waiting(),
-        'room': seating.room(plan, tables), 'printed': timezone.localtime(),
+        'room': seating.room(plan, tables) if plan.show_map else None, 'printed': timezone.localtime(),
     })
 
 

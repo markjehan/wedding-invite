@@ -78,19 +78,24 @@ codes). Nobody can sign up. Live account: `naveen`.
 - **Add from Excel** — preview row by row, nothing changes until **Go ahead**; same number (or else
   same name) updates rather than duplicates. **Download Excel** exports everyone with links and replies.
 - **Where replies go** — the bride's, groom's and main WhatsApp numbers.
-- **Tables** — everyone who said yes, seated at tables:
-  - *Your tables*: how many round tables and seats at each, with a seat check (seats vs people coming
-    vs everyone invited). *Seat everyone for me* fills them, biggest families first, a family never
-    split, each side's guests together. Drag a name onto a table (or tap the name, then the table).
-    The couple's own table, the two of them side by side, is put in on the first visit.
-  - *Build the room*: a plain canvas; buttons add the couple's table, round and long tables, the stage
-    and Poruwa, the dance floor, the bar and the entrance; drag, resize, turn, remove. The hotel's floor
-    plan (a photo or screenshot) can lie behind it to trace. Guests see the map only after *Show guests
-    the map* ("Does this room match the hall?").
-  - *Send table numbers*: when tables appear on guests' links, whether they see tablemates, and a
-    Send button per guest (WhatsApp with their table written; "Moved since sent" offers *Send the change*).
-  - *Downloads*: for the hotel (room plan and every table, to print or save as PDF; also Excel), the A–Z
-    entrance board, the room plan as a picture.
+- **Tables** — everyone who said yes, seated at tables, in three tabs:
+  - *Seat guests*: a seating chart, like the board at a wedding's entrance. The couple's own table, the
+    two of them side by side, runs across the top; under it every table with the names at it, each drawn
+    small from above with a chair per seat that fills as people sit. One sentence says where it stands
+    ("12 people still need a seat") beside *Seat everyone for me* (biggest families first, a family never
+    split, each side's guests together). Tap a name, then a table that shows *Seat here* (or drag with a
+    mouse); a seated name can be moved or sent back to Still to seat. *Change* on a table sets its chairs
+    or removes it; *Change how many* sets the number of tables and chairs at each, checked against the
+    people coming and everyone invited. *Find a guest* searches everyone coming.
+  - *Send table numbers*: when tables appear on guests' links and whether they see tablemates (under
+    *Change*), the next guest to send at the top, then everyone grouped: moved since sent (*Send the
+    change*), to send, can't send yet (no table or no number), sent.
+  - *Hall map* (optional, for guests only): buttons add the couple's table, round and long tables, the
+    stage and Poruwa, the dance floor, the bar and the entrance; drag, resize, turn, remove. The hotel's
+    floor plan (a photo or screenshot) can lie behind it to trace. Guests see the map only after *Show
+    guests the map* ("Does this map match the hall?"); the hotel's list carries it from then too.
+  - *Downloads*: the list for the hotel (every table and who sits there, to print or save as PDF; also
+    Excel) and the A–Z board for the entrance. The hall map as a picture is on the Hall map tab.
   - Every change saves at once as the whole plan with a version number; if the other phone saved first,
     the change is turned back and the page reloads ("That change wasn't saved…"). The page checks for
     new replies and the other phone's changes every 15 s. A guest who changes to "can't come" (or whose
@@ -271,8 +276,11 @@ safe way back. Before it goes live: the site watcher green, a copy of the live d
 through the local `postgres:16-alpine` image) and an Excel download, and a check that Vercel's Preview
 deployments cannot reach the live database before the branch is ever pushed (each build runs
 `migrate`). Then one push to `main` at a quiet hour, and a look at the site, a `?name=` link, a code
-link and the Tables page. Still to come from the couple: the hotel's floor plan, the six points in the
-plan, a Sinhala reader's check of the table card's wording.
+link and the Tables page. Still to come from the couple: the six points in the plan, a Sinhala reader's
+check of the table card's wording, and, only if they want guests to see a map of the hall, the hotel's
+floor plan. Seating itself is a seating chart (each table and the names at it) and never needed the
+hall's layout: the 29 November rework moved the map to its own optional tab after the couple found a
+made-up room confusing to seat people in.
 
 Branches: `main` is current. `tables` holds the Tables page until it goes live. `monogram-arrival` and
 `music-score` are older working branches (behind `main`) and can be ignored.

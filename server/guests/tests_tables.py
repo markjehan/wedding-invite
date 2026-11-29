@@ -59,7 +59,7 @@ class TablesTestCase(TestCase):
 class SignInTests(TestCase):
     def test_every_tables_address_needs_the_couples_sign_in(self):
         guest = Guest.objects.create(name='Nimal', reply='yes', people=1)
-        for url in [reverse('couple:tables'), reverse('couple:tables_send'), reverse('couple:tables_now'),
+        for url in [reverse('couple:tables'), reverse('couple:tables_send'), reverse('couple:tables_hall'), reverse('couple:tables_now'),
                     reverse('couple:tables_floor'), reverse('couple:tables_message', args=[guest.pk]),
                     reverse('couple:tables_hotel'), reverse('couple:tables_hotel_sheet'), reverse('couple:tables_board')]:
             response = self.client.get(url)
@@ -82,7 +82,9 @@ class SignInTests(TestCase):
 class PageTests(TablesTestCase):
     def test_the_page_carries_the_plan_and_everyone_coming(self):
         response = self.client.get(reverse('couple:tables'))
-        self.assertContains(response, 'Seat everyone for me')
+        # Three tabs: the seating chart, sending table numbers, and the map of the hall.
+        for words in ('Seat guests', 'Still to seat', 'Send table numbers', 'Hall map'):
+            self.assertContains(response, words)
         self.assertContains(response, 'id="tables-boot"')
         boot = json.loads(response.content.decode().split('<script id="tables-boot" type="application/json">')[1].split('</script>')[0])
         names = {guest['name'] for guest in boot['state']['guests']}
@@ -92,6 +94,9 @@ class PageTests(TablesTestCase):
         self.assertEqual(boot['view'], 'seat')
         self.assertIsNone(boot['newSince'])
         self.assertEqual(self.client.get(reverse('couple:tables_send')).status_code, 200)
+        hall = self.client.get(reverse('couple:tables_hall'))
+        boot = json.loads(hall.content.decode().split('<script id="tables-boot" type="application/json">')[1].split('</script>')[0])
+        self.assertEqual(boot['view'], 'hall')
 
     def test_guests_who_said_yes_since_the_last_visit_are_new(self):
         self.client.get(reverse('couple:tables'))
@@ -383,6 +388,10 @@ class DownloadTests(TablesTestCase):
         self.assertContains(page, 'Top table')
         self.assertContains(page, 'The Perera family')
         self.assertContains(page, '9 people at 3 tables')
+        # The map of the hall only goes to the hotel once the couple have said it matches the hall.
+        self.assertNotContains(page, 'id="plan"')
+        TablePlan.objects.filter(pk=1).update(show_map=True)
+        self.assertContains(self.client.get(reverse('couple:tables_hotel')), 'id="plan"')
         book = load_workbook(BytesIO(self.client.get(reverse('couple:tables_hotel_sheet')).content))
         rows = [[cell.value for cell in row] for row in book['Who sits where'].iter_rows(min_row=2)]
         self.assertEqual(rows, [['Top table', 'Naveen & Dulanjani', 2], ['Top table', 'Nimal', 1],

@@ -16,6 +16,7 @@ urlpatterns = [
     path('guests/<int:pk>/fix/', dashboard.guest_fix, name='guest_fix'),
     path('tables/', tables.page, name='tables'),
     path('tables/send/', tables.page, {'view': 'send'}, name='tables_send'),
+    path('tables/hall/', tables.page, {'view': 'hall'}, name='tables_hall'),
     path('tables.json', tables.now, name='tables_now'),
     path('tables/save/', tables.save, name='tables_save'),
     path('tables/settings/', tables.plan_settings, name='tables_settings'),
