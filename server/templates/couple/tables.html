@@ -4,9 +4,10 @@
 {% block page_class %} is-wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'guests/tables.css' %}?v={{ asset_version }}">{% endblock %}
 {% block content %}
-{% comment %}The Tables page, in three tabs: the seating chart, sending table numbers, and the map of the hall
-   (which guests only see once the couple say it matches). Everything inside .tp is drawn by tables.js from
-   the plan written into the page (tables-boot), and kept up to date while the page is open.{% endcomment %}
+{% comment %}The Tables page, in tabs: the seating chart, sending table numbers, and the map of the hall, which is
+   only there once the couple switch it on in Settings (guests see it only once they say it matches the hall).
+   Everything inside .tp is drawn by tables.js from the plan written into the page (tables-boot), and kept up
+   to date while the page is open.{% endcomment %}
 <svg width="0" height="0" class="sprite" aria-hidden="true">
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.5a7 7 0 0 1 14 0"/></symbol>
@@ -24,6 +25,7 @@
   <symbol id="i-turn" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></symbol>
   <symbol id="i-rows" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.4"/><circle cx="12" cy="7" r="2.4"/><circle cx="18" cy="7" r="2.4"/><circle cx="6" cy="17" r="2.4"/><circle cx="12" cy="17" r="2.4"/><circle cx="18" cy="17" r="2.4"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
 </svg>
 
 <div class="tp" id="tp" data-csrf="{{ csrf_token }}">
@@ -34,6 +36,7 @@
     </div>
     <div class="head-actions">
       <button type="button" class="button is-quiet" data-act="undo" id="undo" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span>Undo</span></button>
+      <button type="button" class="button is-quiet" data-act="settings" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span>Settings</span></button>
       <button type="button" class="button is-quiet" data-act="downloads"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Downloads</span></button>
     </div>
   </div>
@@ -43,7 +46,7 @@
   <div class="tabs" role="tablist" aria-label="Tables page">
     <button type="button" role="tab" id="tab-seat" aria-controls="view-seat" data-act="view" data-view="seat" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg><span>Seat guests</span></button>
     <button type="button" role="tab" id="tab-send" aria-controls="view-send" data-act="view" data-view="send" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>Send table numbers</span><span class="count" id="send-count" hidden></span></button>
-    <button type="button" role="tab" id="tab-hall" aria-controls="view-hall" data-act="view" data-view="hall" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span>Hall map</span></button>
+    <button type="button" role="tab" id="tab-hall" aria-controls="view-hall" data-act="view" data-view="hall" aria-selected="false"{% if not map_on %} hidden{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span>Hall map</span></button>
   </div>
 
   {# ---------- Seat guests: the seating chart ---------- #}
@@ -98,6 +101,7 @@
         <ul class="w-list" id="w-list" aria-label="Guests still to seat"></ul>
       </section>
       <section class="chart" aria-label="Every table, and who sits at it">
+        <div class="sides-key" id="sides-key" aria-live="polite" hidden></div>
         <ol class="chart-grid" id="chart"></ol>
       </section>
     </div>
@@ -112,15 +116,7 @@
           <h2 class="visually-hidden" id="reveal-title">What guests see</h2>
           <p id="reveal-line"></p>
         </div>
-        <button type="button" class="button is-quiet is-small" data-act="reveal-toggle" aria-expanded="false" aria-controls="reveal-more" id="reveal-toggle">Change</button>
-      </div>
-      <div class="reveal-more" id="reveal-more" hidden>
-        <div class="reveal-field">
-          <label for="reveal">Their table shows on their invitation</label>
-          <select class="pick" id="reveal"></select>
-        </div>
-        <label class="switch" for="mates"><input type="checkbox" id="mates"><span>Show them who else is at their table (names only)</span></label>
-        <p class="help" id="map-line"></p>
+        <button type="button" class="button is-quiet is-small" data-act="settings" aria-haspopup="dialog">Change</button>
       </div>
     </section>
     <section class="sheet send-top" id="send-top" aria-live="polite" aria-label="Sending"></section>
@@ -134,30 +130,28 @@
     <section class="sheet send-sheet" aria-label="Everyone coming"><ul class="send-list" id="send-list"></ul></section>
   </div>
 
-  {# ---------- Hall map: only for guests, only once it matches the hall ---------- #}
+  {# ---------- Hall map: only while switched on in Settings; for guests only once it matches the hall ---------- #}
   <div class="view" id="view-hall" role="tabpanel" aria-labelledby="tab-hall" hidden>
     <section class="sheet hall-intro" aria-labelledby="hall-title">
       <div class="hall-text">
         <h2 id="hall-title">Map of the hall</h2>
-        <p>You don't need this to seat anyone. It's only for showing guests where their table stands in the Centrium Ballroom, once you know how the hotel will set the hall.</p>
+        <p>You don't need this to seat anyone, and nothing you do here changes who sits where. It's only for showing guests where their table stands in the Centrium Ballroom, once you know how the hotel will set the hall.</p>
       </div>
       <div class="map-strip" id="map-strip" aria-live="polite"></div>
     </section>
     <div class="hall-grid">
       <section class="sheet room" aria-label="The hall">
         <div class="build" id="build">
+          <div class="build-tables" id="build-tables" aria-live="polite"></div>
           <p class="build-title" id="build-title">Add to the hall</p>
           <div class="build-buttons" role="group" aria-labelledby="build-title">
-            <button type="button" class="button is-quiet is-small" data-act="add-couple" id="add-couple"><svg class="icon" aria-hidden="true"><use href="#i-rings"/></svg><span>Your table</span></button>
-            <button type="button" class="button is-quiet is-small" data-act="add-round"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg><span>Round table</span></button>
-            <button type="button" class="button is-quiet is-small" data-act="add-long"><svg class="icon" aria-hidden="true"><use href="#i-long"/></svg><span>Long table</span></button>
             <button type="button" class="button is-quiet is-small" data-act="add-feat" data-kind="stage"><svg class="icon" aria-hidden="true"><use href="#i-stage"/></svg><span>Stage &amp; Poruwa</span></button>
             <button type="button" class="button is-quiet is-small" data-act="add-feat" data-kind="dance"><svg class="icon" aria-hidden="true"><use href="#i-dance"/></svg><span>Dance floor</span></button>
             <button type="button" class="button is-quiet is-small" data-act="add-feat" data-kind="bar"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>Bar</span></button>
             <button type="button" class="button is-quiet is-small" data-act="add-feat" data-kind="entrance"><svg class="icon" aria-hidden="true"><use href="#i-door"/></svg><span>Entrance</span></button>
           </div>
           <div class="build-more">
-            <button type="button" class="text-button" data-act="arrange-rows"><svg class="icon" aria-hidden="true"><use href="#i-rows"/></svg>Set the round tables out in rows</button>
+            <button type="button" class="text-button" data-act="arrange-rows"><svg class="icon" aria-hidden="true"><use href="#i-rows"/></svg>Put every round table on, in rows</button>
             <button type="button" class="text-button is-danger" data-act="clear-room"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Clear the map</button>
           </div>
           <div class="confirm" id="clear-confirm" hidden></div>

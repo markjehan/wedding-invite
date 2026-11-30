@@ -78,27 +78,37 @@ codes). Nobody can sign up. Live account: `naveen`.
 - **Add from Excel** — preview row by row, nothing changes until **Go ahead**; same number (or else
   same name) updates rather than duplicates. **Download Excel** exports everyone with links and replies.
 - **Where replies go** — the bride's, groom's and main WhatsApp numbers.
-- **Tables** — everyone who said yes, seated at tables, in three tabs:
+- **Tables** — everyone who said yes, seated at tables, in two tabs (three with the map switched on):
   - *Seat guests*: a seating chart, like the board at a wedding's entrance. The couple's own table, the
     two of them side by side, runs across the top; under it every table with the names at it, each drawn
-    small from above with a chair per seat that fills as people sit. One sentence says where it stands
-    ("12 people still need a seat") beside *Seat everyone for me* (biggest families first, a family never
-    split, each side's guests together). Tap a name, then a table that shows *Seat here* (or drag with a
+    small from above with a chair per seat that fills as people sit. Each table says whose side it's for
+    (Bride's side, Groom's side, Both sides) in that side's colour, with a band along its top, and a line
+    above the tables lists which tables are each side's ("Bride's side: Tables 1–13"). One sentence says
+    where it stands ("12 people still need a seat") beside *Seat everyone for me* (the bride's side first
+    from Table 1, then the groom's, then anyone with no side; biggest families first within each, a family
+    never split, so each side's tables come together). Tap a name, then a table that shows *Seat here* (or drag with a
     mouse); a seated name can be moved or sent back to Still to seat. *Change* on a table sets its chairs
     or removes it; *Change how many* sets the number of tables and chairs at each, checked against the
     people coming and everyone invited; *Start again* takes everyone off their tables, or removes every
     table as on the first day (the couple's own stays). *Find a guest or table* searches everyone coming,
     or finds a table by its number. Names new since the last visit say whose side they're on. On a phone
     the list doesn't scroll inside the page (first six, then *Show all*), and a picked-up name brings up
-    a bar at the foot of the screen with every table that has room for them as a button, best fit first.
-    *Clear the map* on the Hall map tab clears only the map: who sits where stays.
-  - *Send table numbers*: when tables appear on guests' links and whether they see tablemates (under
-    *Change*), the next guest to send at the top, then everyone grouped: moved since sent (*Send the
-    change*), to send, can't send yet (no table or no number), sent.
-  - *Hall map* (optional, for guests only): buttons add the couple's table, round and long tables, the
-    stage and Poruwa, the dance floor, the bar and the entrance; drag, resize, turn, remove. The hotel's
-    floor plan (a photo or screenshot) can lie behind it to trace. Guests see the map only after *Show
-    guests the map* ("Does this map match the hall?"); the hotel's list carries it from then too.
+    a bar at the foot of the screen with every table that has room for them as a button (with its side),
+    best fit first. Seating never puts anything on the map.
+  - *Settings* (beside Downloads): when tables appear on guests' links, whether they see tablemates, and
+    *Use a map of the hall*, off to start with. Off: no Hall map tab, and guests, the WhatsApp message and
+    the hotel's list never show a map. Switching it off also hides it from guests; switched on again, the
+    couple are asked afresh whether it matches the hall.
+  - *Send table numbers*: when tables appear on guests' links (*Change* opens Settings), the next guest
+    to send at the top, then everyone grouped: moved since sent (*Send the change*), to send, can't send
+    yet (no table or no number), sent.
+  - *Hall map* (only while switched on; for guests only): starts empty. The tables made on Seat guests
+    wait in a row above it, a tap each to put one on (or *Put every round table on, in rows*); the stage
+    and Poruwa, the dance floor, the bar and the entrance by buttons; drag, resize, turn, take off. The
+    map never adds, removes or changes a table or a seat: chairs and guests are changed on Seat guests
+    only. *Clear the map* takes everything off it. The hotel's floor plan (a photo or screenshot) can lie
+    behind it to trace. Guests see the map only after *Show guests the map* ("Does this map match the
+    hall?"); the hotel's list carries it from then too.
   - *Downloads*: the list for the hotel (every table and who sits there, to print or save as PDF; also
     Excel) and the A–Z board for the entrance. The hall map as a picture is on the Hall map tab.
   - Every change saves at once as the whole plan with a version number; if the other phone saved first,
@@ -275,8 +285,8 @@ Still open:
 - No physical iPhone/Android test of every feature has been recorded beyond the couple's own phones.
 
 **Tables page (29 November 2026):** built and tested on the laptop on the branch `tables`, not on
-`main`, so not live. Its database change only adds (four new lists for the room and the plan, and three
-empty-able columns on each guest), so today's code keeps working on the updated database and Vercel's Instant Rollback stays a
+`main`, so not live. Its database changes only add (four new lists for the room and the plan, three
+empty-able columns on each guest, and on 30 November the map's on/off switch, off by default), so today's code keeps working on the updated database and Vercel's Instant Rollback stays a
 safe way back. Before it goes live: the site watcher green, a copy of the live database (`pg_dump`
 through the local `postgres:16-alpine` image) and an Excel download, and a check that Vercel's Preview
 deployments cannot reach the live database before the branch is ever pushed (each build runs
@@ -285,7 +295,8 @@ link and the Tables page. Still to come from the couple: the six points in the p
 check of the table card's wording, and, only if they want guests to see a map of the hall, the hotel's
 floor plan. Seating itself is a seating chart (each table and the names at it) and never needed the
 hall's layout: the 29 November rework moved the map to its own optional tab after the couple found a
-made-up room confusing to seat people in.
+made-up room confusing to seat people in, and on 30 November the map became a setting that starts off,
+with an empty map that nothing from seating is put on by itself.
 
 Branches: `main` is current. `tables` holds the Tables page until it goes live. `monogram-arrival` and
 `music-score` are older working branches (behind `main`) and can be ignored.

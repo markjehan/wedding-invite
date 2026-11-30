@@ -1,6 +1,6 @@
 """The Tables page, under /admin/tables/: seating everyone who said yes, sending each guest their table
-number, the map of the hall (which guests only see once the couple say it matches), and the lists for
-the hotel and the entrance board.
+number, the map of the hall (off until the couple switch it on in Settings, and shown to guests only once
+they say it matches), and the lists for the hotel and the entrance board.
 
 The page itself (static/guests/tables.js) holds the plan while it is used and sends all of it after each
 change (save); seating.py checks it and keeps it. Every address here needs the couple's sign-in and code.
@@ -54,8 +54,11 @@ def page(request, view='seat'):
     since = seen.get(str(request.user.pk))
     seen[str(request.user.pk)] = timezone.now().isoformat()
     TablePlan.objects.filter(pk=plan.pk).update(seen=seen)
+    if view == 'hall' and not plan.map_on:
+        view = 'seat'  # the Hall map tab is only there while the map is switched on
     return render(request, 'couple/tables.html', {
         'section': 'tables',
+        'map_on': plan.map_on,
         'boot': {
             'state': {**data, 'stamp': seating.stamp(data)},
             'newSince': since,
@@ -103,8 +106,8 @@ def save(request):
 @require_POST
 @couple_only
 def plan_settings(request):
-    """When tables appear on guests' links, whether guests see who they sit with, whether they see the
-    room map, and how faint the hotel's plan lies under the room."""
+    """When tables appear on guests' links, whether guests see who they sit with, whether the couple use a
+    map of the hall at all, whether guests see it, and how faint the hotel's plan lies under the room."""
     data = _json(request)
     if not isinstance(data, dict):
         return JsonResponse({'error': 'unreadable'}, status=400)
@@ -114,10 +117,22 @@ def plan_settings(request):
             return JsonResponse({'error': 'refused', 'why': 'not one of the times offered'}, status=400)
         plan.reveal_at = seating.REVEALS[data['reveal']]
         fields.append('reveal_at')
-    for key, field in (('mates', 'show_mates'), ('map', 'show_map')):
-        if key in data:
-            setattr(plan, field, data[key] is True)
-            fields.append(field)
+    if 'mapOn' in data:
+        plan.map_on = data['mapOn'] is True
+        fields.append('map_on')
+        if not plan.map_on:
+            # Switched off, guests stop seeing it; switched on again, the couple are asked afresh whether
+            # it matches the hall.
+            plan.show_map = False
+            fields.append('show_map')
+    if 'mates' in data:
+        plan.show_mates = data['mates'] is True
+        fields.append('show_mates')
+    if 'map' in data:
+        # Guests can only be shown a map the couple are using.
+        plan.show_map = data['map'] is True and plan.map_on
+        if 'show_map' not in fields:
+            fields.append('show_map')
     if 'fade' in data:
         try:
             plan.floor_fade = min(.8, max(.1, round(float(data['fade']), 2)))
@@ -180,7 +195,7 @@ def message(request, pk):
 
 
 def _seated():
-    """Every table in number order (the couple's first), with who sits at each."""
+    """Every table in number order (the couple's first), with who sits at each and whose side it is for."""
     tables = list(Table.objects.all())
     people = {table.pk: [] for table in tables}
     for guest in Guest.objects.filter(reply='yes', table__isnull=False).order_by('name'):
@@ -188,6 +203,7 @@ def _seated():
     for table in tables:
         table.here = people[table.pk]
         table.count = sum(guest.people for guest in table.here) + (2 if table.is_couple else 0)
+        table.side_words = '' if table.is_couple else seating.SIDE_WORDS.get(seating.table_side(table.here), '')
     return tables
 
 
@@ -197,14 +213,15 @@ def _waiting():
 
 @couple_only
 def hotel(request):
-    """For Avenra Gardens: every table with who sits there and how many, ready to print or save as a PDF.
-    The map of the hall goes on it only once the couple have said it matches the hall (the same switch
-    that shows it to guests): a map that might not be the hall would only send the hotel the wrong way."""
+    """For Avenra Gardens: every table with who sits there, how many, and whose side it is for, ready to
+    print or save as a PDF. The map of the hall goes on it only once the couple have said it matches the
+    hall (the same switch that shows it to guests): a map that might not be the hall would only send the
+    hotel the wrong way."""
     tables = _seated()
     plan = TablePlan.current()
     return render(request, 'couple/tables_hotel.html', {
         'tables': tables, 'people': sum(table.count for table in tables), 'waiting': _waiting(),
-        'room': seating.room(plan, tables) if plan.show_map else None, 'printed': timezone.localtime(),
+        'room': seating.room(plan, tables) if plan.guests_see_map else None, 'printed': timezone.localtime(),
     })
 
 
@@ -223,15 +240,15 @@ def hotel_sheet(request):
         for guest in table.here:
             sheet.append([label, guest.name, guest.people])
     totals = book.create_sheet('Tables')
-    totals.append(['Table', 'Shape', 'Seats', 'People seated'])
+    totals.append(['Table', 'Shape', 'Seats', 'People seated', 'Side'])
     for table in tables:
         totals.append(['Top table' if table.is_couple else f'Table {table.number}',
-                       'Long' if table.shape == 'long' else 'Round', table.seats, table.count])
-    totals.append(['All tables', '', sum(table.seats for table in tables), sum(table.count for table in tables)])
-    for part, widths in ((sheet, [14, 40, 9]), (totals, [14, 9, 9, 15])):
+                       'Long' if table.shape == 'long' else 'Round', table.seats, table.count, table.side_words])
+    totals.append(['All tables', '', sum(table.seats for table in tables), sum(table.count for table in tables), ''])
+    for part, widths in ((sheet, [14, 40, 9]), (totals, [14, 9, 9, 15, 15])):
         for cell in part[1]:
             cell.font = Font(bold=True)
-        for column, width in zip('ABCD', widths):
+        for column, width in zip('ABCDE', widths):
             part.column_dimensions[column].width = width
         part.freeze_panes = 'A2'
     out = BytesIO()

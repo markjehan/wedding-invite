@@ -76,6 +76,16 @@ def where(table):
     return 'your own table' if table.is_couple else f'Table {table.number}'
 
 
+SIDE_WORDS = {'bride': 'Bride’s side', 'groom': 'Groom’s side', 'both': 'Both sides'}
+
+
+def table_side(guests):
+    """Whose side a table is for, from who sits at it: 'bride', 'groom', 'both', or '' when nobody there has
+    a side (or nobody sits there yet). The Tables page works it out the same way (sideOf in tables.js)."""
+    sides = {guest.side for guest in guests if guest.side in ('bride', 'groom')}
+    return 'both' if len(sides) == 2 else sides.pop() if sides else ''
+
+
 def free_seats(guests, why, many=None):
     """Takes these guests off their tables, if they had one, and leaves a note on the Tables page.
 
@@ -128,7 +138,7 @@ def state(plan=None):
         } for guest in Guest.objects.filter(reply='yes').order_by('name')],
         'waiting': waiting,
         'settings': {'reveal': reveal_choice(plan), 'revealWords': when(plan.reveal_at), 'revealAt': _iso(plan.reveal_at),
-                     'revealed': plan.revealed(), 'mates': plan.show_mates, 'map': plan.show_map,
+                     'revealed': plan.revealed(), 'mates': plan.show_mates, 'map': plan.guests_see_map, 'mapOn': plan.map_on,
                      'floor': plan.floor_version if plan.floor_image else 0, 'fade': plan.floor_fade},
         'notes': [{'id': note.pk, 'text': note.text}
                   for note in TableNote.objects.filter(dismissed=False, created_at__gte=recent)[:8]],
@@ -281,7 +291,8 @@ def for_guest(guest, preview=False):
 
     Only for a guest who said yes, and only from the moment the tables appear (plan.reveal_at), except
     for the couple themselves, signed in, looking at a guest's link before then (preview). Their
-    tablemates are names only, and the map only once the couple have said it matches the hall.
+    tablemates are names only, and the map only while the couple use one, once they have said it matches
+    the hall, and once their table has been put on it.
     """
     if guest.reply != 'yes':
         return None
@@ -299,7 +310,7 @@ def for_guest(guest, preview=False):
     if plan.show_mates:
         block['mates'] = [{'name': mate.name, 'si': mate.name_si or mate.name}
                           for mate in Guest.objects.filter(table=table, reply='yes').exclude(pk=guest.pk).order_by('name')]
-    if plan.show_map and table.x is not None:
+    if plan.guests_see_map and table.x is not None:
         block['map'] = {**room(plan), 'mine': table.key}
     return block
 

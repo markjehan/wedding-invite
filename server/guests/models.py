@@ -177,6 +177,9 @@ class TablePlan(models.Model):
 
     reveal_at = models.DateTimeField('tables appear on guests’ links from', default=reveal_default)
     show_mates = models.BooleanField('guests see who else is at their table', default=True)
+    # Whether the couple use a map of the hall at all (Settings on the Tables page). Off to start with:
+    # no Hall map tab, and guests never see a map, whatever show_map says.
+    map_on = models.BooleanField('the couple use a map of the hall', default=False)
     # Off until the couple confirm the room on the page matches the hall.
     show_map = models.BooleanField('guests see the room map', default=False)
     seats_per_table = models.PositiveSmallIntegerField(default=10)
@@ -199,6 +202,11 @@ class TablePlan(models.Model):
 
     def revealed(self, now=None):
         return (now or timezone.now()) >= self.reveal_at
+
+    @property
+    def guests_see_map(self):
+        """Guests see the map only while the couple use one and have said it matches the hall."""
+        return self.map_on and self.show_map
 
 
 class TableNote(models.Model):

@@ -7,6 +7,8 @@
   --ink-faint:#8a765a;--waiting:#7d5a1a;--pick:#fbf3e2;--pick-ring:#ac8b5140;
   --lift:0 2px 6px #58452c12,0 30px 60px -36px #58452c70;--ease:cubic-bezier(.23,1,.32,1);
   --f-ui:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;--f-name:Italiana,Georgia,serif;--f-fig:Figures,Manrope,sans-serif;
+  /* The two sides, as the guest list already marks them: a dusty rose for the bride's, old gold for the groom's. */
+  --bride:#985347;--bride-wash:#f8ebe6;--bride-band:#d4a092;--groom:#6f5626;--groom-wash:#f1e8d5;--groom-band:#c09f60;
 }
 [hidden]{display:none!important}
 .page.is-wide{max-width:1480px}
@@ -19,10 +21,10 @@
 .seg{display:inline-flex;flex-wrap:wrap;padding:3px;border-radius:99px;background:var(--wash);gap:2px}
 .seg button{min-height:40px;padding:0 14px;border:0;border-radius:99px;background:none;font:600 15px var(--f-ui);color:var(--ink-soft);cursor:pointer;white-space:nowrap;transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
 .seg button[aria-pressed=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 2px #58452c26}
-.tp .pick{min-height:46px;max-width:100%;padding:6px 40px 6px 12px;border:1.5px solid var(--line);border-radius:var(--radius);-webkit-appearance:none;appearance:none;cursor:pointer;font:500 16px var(--f-ui);color:var(--ink);
+.tp .pick,.modal-card .pick{min-height:46px;max-width:100%;padding:6px 40px 6px 12px;border:1.5px solid var(--line);border-radius:var(--radius);-webkit-appearance:none;appearance:none;cursor:pointer;font:500 16px var(--f-ui);color:var(--ink);
   background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236a563c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") right 10px center/20px no-repeat}
-.tp .pick:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--pick-ring)}
-.tp .help{font-size:15px;line-height:1.5}
+.tp .pick:focus,.modal-card .pick:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--pick-ring)}
+.tp .help,.modal-card .help{font-size:15px;line-height:1.5}
 
 /* ---------- The page ---------- */
 .tp{container-type:inline-size;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
@@ -175,6 +177,19 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;-webkit-user-selec
 
 /* ---------- The seating chart: every table, and the names at it ---------- */
 .chart{min-width:0;container-type:inline-size}
+/* Above the tables: which tables are each side's, in one look. */
+.sides-key{margin:0 0 14px;padding:12px 16px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet);box-shadow:var(--shadow)}
+.sk-title{font:600 13px/1.4 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 8px}
+.sk-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px}
+.sk{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;min-width:0;font-size:15.5px;line-height:1.4}
+.sk-name{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 9px;border-radius:99px;font:600 14px/1.35 var(--f-ui);background:var(--tint);color:var(--ink-soft)}
+.sk-name::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+.sk.is-bride .sk-name{background:var(--bride-wash);color:var(--bride)}
+.sk.is-groom .sk-name{background:var(--groom-wash);color:var(--groom)}
+.sk.is-both .sk-name{background:linear-gradient(90deg,var(--bride-wash) 50%,var(--groom-wash) 50%);color:var(--ink)}
+.sk.is-both .sk-name::before{background:linear-gradient(90deg,var(--bride) 50%,var(--groom) 50%)}
+.sk.is-empty .sk-name::before{background:none;border:1.5px solid currentColor;width:7px;height:7px}
+.sk-tables{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .chart-grid{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));align-items:start}
 .tb{position:relative;display:grid;grid-template-columns:minmax(0,1fr);min-width:0;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);transition:border-color .2s ease,box-shadow .2s ease,opacity .2s ease,background-color .2s ease}
 .tb-head{display:flex;align-items:center;gap:14px;padding:14px 14px 10px}
@@ -194,6 +209,17 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;-webkit-user-selec
 }
 .tb .amp{color:var(--gold)}
 .tb-sub{margin-top:2px;font-size:15px;line-height:1.4;color:var(--ink-soft)}
+/* Whose side a table is for: said in words under its name, and a band of that side's colour along its top. */
+.tb-side{display:inline-flex;align-items:center;gap:7px;margin-top:5px;padding:3px 11px 3px 9px;border-radius:99px;font:600 14px/1.35 var(--f-ui);background:var(--tint);color:var(--ink-soft)}
+.tb-side::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+.tb-side.is-bride{background:var(--bride-wash);color:var(--bride)}
+.tb-side.is-groom{background:var(--groom-wash);color:var(--groom)}
+.tb-side.is-both{background:linear-gradient(90deg,var(--bride-wash) 50%,var(--groom-wash) 50%);color:var(--ink)}
+.tb-side.is-both::before{background:linear-gradient(90deg,var(--bride) 50%,var(--groom) 50%)}
+.tb[class*=" is-side-"]::before{content:"";position:absolute;left:16px;right:16px;top:-1px;height:4px;border-radius:0 0 4px 4px;background:var(--band,var(--line));pointer-events:none}
+.tb.is-side-bride{--band:var(--bride-band)}
+.tb.is-side-groom{--band:var(--groom-band)}
+.tb.is-side-both{--band:linear-gradient(90deg,var(--bride-band) 50%,var(--groom-band) 50%)}
 .tb-edit{flex:none;min-height:42px;margin-right:-6px;padding:0 8px;border:1px solid transparent;border-radius:8px;background:none;font:600 15px var(--f-ui);color:var(--action);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
 @media (hover:hover){.tb-edit:hover{background:var(--tint);border-color:var(--rule);text-decoration-thickness:2px}}
 .tb-guests{list-style:none;margin:0;padding:0 8px;display:grid;gap:4px}
@@ -325,6 +351,16 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;-webkit-user-selec
 .build-buttons .button:disabled:hover{background:var(--sheet);border-color:var(--line);color:var(--ink)}
 .build-more{display:flex;flex-wrap:wrap;gap:0 20px}
 .build-more .text-button{font-size:15px}
+/* The tables not on the map yet, a tap each to put one on. */
+.build-tables{display:grid;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.tray{display:flex;flex-wrap:wrap;gap:6px}
+.tray-t{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:46px;min-height:46px;padding:0 10px;border:1px solid var(--line);border-radius:99px;background:var(--sheet);color:var(--ink);font:400 19px/1 var(--f-fig);font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
+.tray-t.is-couple{padding:0 14px 0 12px;font:600 15px/1 var(--f-ui);color:var(--action)}
+.tray-t .icon{width:18px;height:18px;color:var(--gold)}
+@media (hover:hover){.tray-t:hover{border-color:var(--gold);background:var(--wash)}}
+.tray-t:active{background:var(--wash)}
+.tray-done{display:flex;align-items:center;gap:6px}
+.tray-done .icon{width:18px;height:18px;color:var(--gold)}
 .build-bg{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--rule)}
 .build-bg-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:15px;color:var(--ink-soft)}
 .build-bg-row .text-button{font-size:15px}
@@ -406,6 +442,14 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;-webkit-user-selec
 .dl-list .button{justify-content:flex-start}
 .dl-list .button .icon{color:var(--gold)}
 @media (max-width:620px){.dl-list li{grid-template-columns:minmax(0,1fr)}}
+/* Settings */
+.set-list{display:grid;gap:0}
+.set-row{display:grid;gap:6px;justify-items:start;padding:14px 0;border-bottom:1px solid var(--rule)}
+.set-row:first-child{padding-top:4px}
+.set-row:last-child{border-bottom:0;padding-bottom:0}
+.set-q{font-weight:600;font-size:16px}
+.set-row .pick{width:100%;max-width:380px}
+.set-row .help{max-width:52ch}
 .toast,.picked{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));translate:-50% 0;z-index:75;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;width:max-content;max-width:calc(100% - 24px);padding:12px 14px 12px 18px;border-radius:14px;box-shadow:var(--lift);font-size:16px}
 @media (max-width:620px){.toast,.picked{left:12px;right:12px;translate:none;width:auto;max-width:none}}
 .toast{background:var(--ink);color:var(--sheet)}
@@ -431,6 +475,8 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;-webkit-user-selec
 .picked-tables::-webkit-scrollbar{display:none}
 .pick-table{flex:none;display:grid;justify-items:start;align-content:center;min-width:100px;min-height:58px;padding:6px 14px;border:1.5px solid var(--gold);border-radius:12px;background:var(--sheet);color:var(--ink);font:600 16px/1.25 var(--f-ui);text-align:left;cursor:pointer;scroll-snap-align:start;transition:background-color .15s ease}
 .pick-table span{font-size:13.5px;font-weight:500;color:var(--ink-soft)}
+.pt-side{font-style:normal;font-size:13px;font-weight:600;line-height:1.3;color:var(--ink-soft)}
+.pt-side.is-bride{color:var(--bride)}.pt-side.is-groom{color:var(--groom)}
 .pick-table:active{background:var(--wash)}
 .pick-table.is-add{display:inline-flex;align-items:center;gap:6px;border-style:dashed;color:var(--action)}
 @media (prefers-reduced-motion:no-preference){.toast,.picked{animation:rise .25s var(--ease)}}

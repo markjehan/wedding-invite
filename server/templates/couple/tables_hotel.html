@@ -10,13 +10,13 @@
   <link rel="stylesheet" href="{% static 'guests/print.css' %}?v={{ asset_version }}">
 </head>
 <body class="print-page">
-  {# For the hotel: every table with who sits there and how many, after the map of the hall once the couple have said it
-     matches the hall. Printed or saved as a PDF from here. #}
+  {% comment %}For the hotel: every table with who sits there, how many and whose side it is for, after the map of the
+     hall once the couple use one and have said it matches the hall. Printed or saved as a PDF from here.{% endcomment %}
   <header class="print-head">
     <div>
       <p class="eyebrow">For Avenra Gardens · Centrium Ballroom</p>
       <h1>Naveen &amp; Dulanjani · Monday 7 December 2026</h1>
-      <p class="print-sub">{{ people }} {{ people|pluralize:"person,people" }} at {{ tables|length }} table{{ tables|length|pluralize }}{% if waiting %}. {{ waiting }} invitation{{ waiting|pluralize }} not seated yet{% endif %}. Made {{ printed|date:"j F, g:i a" }}.</p>
+      <p class="print-sub">{{ people }} {{ people|pluralize:"person,people" }} at {{ tables|length }} table{{ tables|length|pluralize }}{% if waiting %}. {{ waiting }} invitation{{ waiting|pluralize }} not seated yet{% endif %}. Made on {{ printed|date:"j F" }} at {{ printed|date:"g:i a" }}</p>
     </div>
     <div class="print-actions">
       <button type="button" class="print-button" onclick="window.print()">Print, or save as PDF</button>
@@ -34,6 +34,7 @@
       {% for table in tables %}
         <div class="ptable">
           <p class="ptable-head"><b>{% if table.is_couple %}Top table{% else %}{% if table.shape == 'long' %}Long table{% else %}Table{% endif %} {{ table.number }}{% endif %}</b><span>{{ table.count }} of {{ table.seats }}</span></p>
+          {% if table.side_words %}<p class="ptable-side">{{ table.side_words }}</p>{% endif %}
           {% if table.is_couple %}<p>Naveen &amp; Dulanjani<span>2</span></p>{% endif %}
           {% for guest in table.here %}<p>{{ guest.name }}<span>{{ guest.people }}</span></p>{% empty %}{% if not table.is_couple %}<p class="quiet">Nobody seated here yet</p>{% endif %}{% endfor %}
         </div>

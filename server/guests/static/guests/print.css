@@ -29,6 +29,7 @@ h1,h2,p{margin:0}
 .ptable p{display:flex;justify-content:space-between;gap:10px}
 .ptable p span{color:var(--soft);font-variant-numeric:tabular-nums}
 .ptable-head{padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--rule)}
+.ptable .ptable-side{display:block;margin:-1px 0 3px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
 /* The plan, drawn by table-map.js */
 .p-room{fill:#fffcf5;stroke:var(--line);stroke-width:2}.p-inner{fill:none;stroke:var(--rule)}
 .p-stage{fill:#f2eadb;stroke:var(--line);stroke-width:1.5}.p-dance{stroke:var(--line);stroke-width:1.2}

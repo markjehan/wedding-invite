@@ -1,11 +1,11 @@
-// The Tables page (couple/tables.html), in three tabs: seating everyone who said yes, sending each guest
-// their table number on the wedding morning, and a map of the hall that guests only see once the couple
-// say it matches the hall.
+// The Tables page (couple/tables.html), in tabs: seating everyone who said yes, sending each guest their
+// table number on the wedding morning, and a map of the hall. The map is off until the couple switch it on
+// in Settings; it then starts empty, and guests only see it once the couple say it matches the hall.
 //
-// Seating is a seating chart, like the board at a wedding's entrance: every table, with the names at it.
-// Tap a name, then a table (with a mouse, a name can be dragged too). Where a table stands in the hall plays
-// no part in seating; that is the Hall map tab's business alone, so nobody has to make sense of a made-up
-// room to give a guest a seat.
+// Seating is a seating chart, like the board at a wedding's entrance: every table, with the names at it and
+// whose side it's for. Tap a name, then a table (with a mouse, a name can be dragged too). Where a table
+// stands in the hall plays no part in seating, and seating puts nothing on the map: a table goes on the map
+// only when the couple put it there, so nobody has to make sense of a made-up room to give a guest a seat.
 //
 // The plan lives here while the page is open: every change shows at once and is then sent to the server
 // as the whole plan (persist). Each save carries the version it was made on; if the other phone saved
@@ -36,7 +36,7 @@ const ui={view:VIEWS.includes(boot.view)?boot.view:'seat',
   // its yes, the box that says how many tables, and what the lists are narrowed to.
   picked:null,dragId:null,editing:null,confirm:null,setup:false,pending:null,side:'',q:'',reset:null,showAll:false,
   // Sending
-  sendSide:'',reveal:false,
+  sendSide:'',
   // The hall map
   selected:null,selFeat:null,clearing:false,mapAsk:false,bg:null,bgSample:false,floorV:0,
   undo:null,refocus:null,s:154,per:10,hidden:new Set(),keyboard:false};
@@ -64,6 +64,21 @@ const matches=g=>!ui.q||(tableQuery()==null&&(g.name.toLowerCase().includes(ui.q
 // A phone (or a narrow window): one column, and a bar at the foot of the screen for whoever is picked up.
 const PHONE=matchMedia('(max-width:899px)');
 const sideName=g=>g.side==='bride'?'Bride’s side':g.side==='groom'?'Groom’s side':'';
+// Whose side a table is for, from who sits at it: one side, both, only guests with no side set, or nobody
+// yet (''). The hotel's list works it out the same way (seating.table_side).
+function sideOf(t){
+  const s=new Set(at(t).map(g=>g.side==='bride'||g.side==='groom'?g.side:'none'));
+  return s.has('bride')&&s.has('groom')?'both':s.has('bride')?'bride':s.has('groom')?'groom':s.size?'none':'';
+}
+const SIDE_WORDS={bride:'Bride’s side',groom:'Groom’s side',both:'Both sides',none:'No side set'};
+const SIDE_SHORT={bride:'Bride’s',groom:'Groom’s',both:'Both sides',none:'No side'};
+// 1, 2, 3, 4, 6, 8, 9 as "Tables 1–4, 6, 8, 9": runs of three or more joined up.
+function tablesSaid(nums){
+  const s=[...nums].sort((a,b)=>a-b),out=[];
+  for(let i=0;i<s.length;){let j=i;while(j+1<s.length&&s[j+1]===s[j]+1)j++;
+    if(j-i>=2){out.push(`${s[i]}–${s[j]}`);i=j+1;}else{out.push(String(s[i]));i++;}}
+  return `${s.length===1?'Table':'Tables'} ${out.join(', ')}`;
+}
 
 function load(st){
   version=st.version;if(st.stamp)stamp=st.stamp;
@@ -77,7 +92,13 @@ function load(st){
   if(ui.picked!=null&&!guest(ui.picked))ui.picked=null;
   if(ui.editing&&!tableOf(ui.editing))ui.editing=null;
   if(ui.confirm&&!tableOf(ui.confirm))ui.confirm=null;
-  floorPicture();
+  floorPicture();fitView();
+}
+// The Hall map tab is only there while the map is switched on in Settings (here, or on the other phone).
+function fitView(){
+  if(ui.view!=='hall'||S.mapOn)return;
+  ui.view='seat';ui.selected=null;ui.selFeat=null;ui.clearing=false;ui.mapAsk=false;
+  history.replaceState(null,'',location.pathname.replace(/(send|hall)\/$/,''));
 }
 // What the plan says, in one line, to tell whether the server's copy differs from this one.
 const sigOf=(tables,items,seats,size)=>JSON.stringify([size,tables.map(t=>[t.id,t.n,t.seats,t.shape,t.x,t.y,t.rot,t.couple]).sort(),
@@ -141,13 +162,19 @@ async function flush(){
 }
 // The page's settings save on their own, apart from the plan.
 async function saveSettings(change){
-  Object.assign(S,change);renderAll();
+  const was={...S};
+  Object.assign(S,change);if(change.mapOn===false)S.map=false;
+  fitView();renderAll();refreshSettings();
   try{
     const answer=await call(URLS.settings,change);
     if(!answer.ok)throw new Error(answer.status);
-    const st=await answer.json();S=st.settings;renderAll();
+    const st=await answer.json();S=st.settings;fitView();renderAll();refreshSettings();
+    return true;
   }catch(error){
+    // Not saved: the page goes back to what is saved.
+    S=was;renderAll();refreshSettings(true);
     if(signedOut)signedOutNow();else toast('That setting couldn’t be saved. Please try again in a moment.',false);
+    return false;
   }
 }
 addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue='';}});
@@ -183,8 +210,9 @@ async function floorPicture(){
   }catch(error){}
 }
 
-/* ---------- The hall: where each table stands, for the map guests may see. New tables are given a free
-   spot here as they are added, so the map is never missing one; seating never looks at it. ---------- */
+/* ---------- The hall: where each table stands, for the map guests may see. A table is on the map only once
+   the couple put it there (x is empty until then): adding tables to seat guests puts nothing on the map, and
+   seating never looks at it. ---------- */
 // Where each piece usually goes: the stage and Poruwa at the head of the hall, your own table just in
 // front of it, the dance floor below that, the entrance on the far wall.
 const PREFER={stage:[[450,71,0]],dance:[[450,345,0]],bar:[[836,560,90],[64,560,90]],entrance:[[450,998,0],[42,520,90],[858,520,270],[450,42,180]]};
@@ -196,7 +224,7 @@ function tableBox(t){
   return boxAt(t.x,t.y,ui.s,ui.s);
 }
 // Everything a round table must keep clear of when tables are set out: the hall's features, your table and long tables.
-const fixedBoxes=()=>[...R.map(featBox),...T.filter(t=>t.couple||t.shape==='long').map(tableBox)].map(b=>grow(b,10));
+const fixedBoxes=()=>[...R.map(featBox),...T.filter(t=>(t.couple||t.shape==='long')&&t.x!=null).map(tableBox)].map(b=>grow(b,10));
 function cells(s,boxes){
   const W=ROOM.x1-ROOM.x0,H=ROOM.y1-ROOM.y0,cols=Math.floor(W/s),rows=Math.floor(H/s),x0=ROOM.x0+(W-cols*s)/2,y0=ROOM.y0+(H-rows*s)/2,out=[];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
@@ -258,12 +286,16 @@ function clashes(){
 }
 let CLASH=new Set();
 
-/* Seat everyone: biggest parties first. A party joins a table its own side has started if it fits
-   (snuggest fit first), else opens the next empty table, lowest number first. A party never splits, and
-   the couple's table is only ever filled by hand. */
+/* Seat everyone: the bride's side first, then the groom's, then anyone with no side set; within each, the
+   biggest parties first. A party joins a table its own side has started if it fits (snuggest fit first),
+   else opens the next empty table, lowest number first, so each side's tables come together in number
+   order (the bride's from Table 1, then the groom's). A party never splits, and the couple's table is only
+   ever filled by hand. */
+const SIDE_ORDER={bride:0,groom:1};
+const sideRank=g=>g.side in SIDE_ORDER?SIDE_ORDER[g.side]:2;
 function autoSeat(list){
   const placed=[],left=[];
-  [...list].sort((a,b)=>b.people-a.people||a.name.localeCompare(b.name)).forEach(g=>{
+  [...list].sort((a,b)=>sideRank(a)-sideRank(b)||b.people-a.people||a.name.localeCompare(b.name)).forEach(g=>{
     let best=null,score=-Infinity;
     for(const t of T){
       if(t.couple)continue;
@@ -317,10 +349,6 @@ function glyph(t){
     out.push(`<circle class="ch${k>=c?' is-over':k<u?' is-on':''}" cx="${(Math.cos(a)*ring).toFixed(1)}" cy="${(Math.sin(a)*ring).toFixed(1)}" r="${r.toFixed(1)}"/>`);}
   return `<svg class="glyph" viewBox="-30 -30 60 60" aria-hidden="true">${out.join('')}<circle class="top" r="15.5"/><text class="num${t.n>99?' is-small':''}" y="${t.n>99?4.4:5.6}">${t.n}</text></svg>`;
 }
-function sideWords(list){
-  const s=new Set(list.map(g=>g.side).filter(x=>x==='bride'||x==='groom'));
-  return s.size===2?'Both sides':s.has('bride')?'Bride’s side':s.has('groom')?'Groom’s side':'';
-}
 // A guest as a name to tap: how many people the invitation brings, New for a yes since the last visit, and
 // whose side they're on wherever the list isn't already sorted by side.
 function chip(g,withSide){
@@ -334,9 +362,12 @@ function chip(g,withSide){
 function block(t,moving){
   const here=at(t).sort((a,b)=>a.name.localeCompare(b.name)),u=used(t),c=cap(t),left=c-u,id=esc(t.id),editing=ui.editing===t.id;
   const state=!moving?'':moving.table===t.id?'home':left>=moving.people?'fits':'tight';
-  const cls=['tb',t.couple?'is-couple':'',u>c?'is-over':!t.couple&&left===0?'is-full':'',state?'is-'+state:'',editing?'is-editing':''].filter(Boolean).join(' ');
-  const sub=t.couple?(c?`Your table, with ${plural(c,'seat','seats')} for family`:'Your table, always together'):sideWords(here);
-  let h=`<li class="${cls}" data-table="${id}"><div class="tb-head">${glyph(t)}<div class="tb-title"><h3 class="tb-name">${t.couple?'Naveen <span class="amp">&amp;</span> Dulanjani':esc(NameOf(t))}</h3>${sub?`<p class="tb-sub">${sub}</p>`:''}</div></div>`;
+  // Whose side the table is for, said on the card itself, in that side's colour.
+  const side=t.couple?'':sideOf(t);
+  const cls=['tb',t.couple?'is-couple':'',side?'is-side-'+side:'',u>c?'is-over':!t.couple&&left===0?'is-full':'',state?'is-'+state:'',editing?'is-editing':''].filter(Boolean).join(' ');
+  const sub=t.couple?`<p class="tb-sub">${c?`Your table, with ${plural(c,'seat','seats')} for family`:'Your table, always together'}</p>`
+    :side?`<p class="tb-side is-${side}">${SIDE_WORDS[side]}</p>`:'';
+  let h=`<li class="${cls}" data-table="${id}"><div class="tb-head">${glyph(t)}<div class="tb-title"><h3 class="tb-name">${t.couple?'Naveen <span class="amp">&amp;</span> Dulanjani':esc(NameOf(t))}</h3>${sub}</div></div>`;
   if(here.length)h+=`<ul class="tb-guests" aria-label="At ${esc(nameOf(t))}">${here.map(g=>`<li>${chip(g)}</li>`).join('')}</ul>`;
   h+=foot(t,moving,state,u,c,left);
   if(editing)h+=tools(t);
@@ -377,6 +408,18 @@ function renderChart(){
   if(!ui.q&&!moving&&guestTables().length<MAX_TABLES)h+=`<li class="tb-add"><button type="button" data-act="add-table">${icon('i-plus')}<span>Add a table</span></button></li>`;
   $('#chart').innerHTML=h;
   root.classList.toggle('is-picking',!!moving);
+  renderSidesKey();
+}
+// Above the tables, the whole picture in a line: which tables are the bride's side, which the groom's, any
+// shared, and which are still empty. Once anyone is seated; not while searching.
+function renderSidesKey(){
+  const el=$('#sides-key'),by={bride:[],groom:[],both:[],none:[],'':[]};
+  guestTables().forEach(t=>by[sideOf(t)].push(t.n));
+  const seated=by.bride.length+by.groom.length+by.both.length+by.none.length;
+  el.hidden=!seated||!!ui.q;
+  if(el.hidden){el.innerHTML='';return;}
+  const part=(k,label)=>by[k].length?`<li class="sk is-${k||'empty'}"><span class="sk-name">${label}</span><span class="sk-tables">${tablesSaid(by[k])}</span></li>`:'';
+  el.innerHTML=`<h2 class="sk-title">Whose side each table is for</h2><ul class="sk-list">${part('bride',SIDE_WORDS.bride)}${part('groom',SIDE_WORDS.groom)}${part('both',SIDE_WORDS.both)}${part('none',SIDE_WORDS.none)}${part('','Empty')}</ul>`;
 }
 // A table that just took someone glows for a moment, and the name settles into it.
 function landed(tid,gid){
@@ -401,7 +444,7 @@ function renderStatus(){
     lead=`<p class="st-lead is-todo"><span class="st-fig">${tp}</span> ${tp===1?'person still needs':'people still need'} a seat</p>`;
     sub=`${sp} of the ${total} people coming ${sp===1?'has':'have'} a seat.`;
     if(tp>spare){const add=Math.ceil((tp-spare)/per);acts=`<p class="st-warn">The tables are ${plural(tp-spare,'seat','seats')} short.</p><div class="st-acts"><button type="button" class="button" data-act="tables-add" data-n="${add}">${icon('i-plus')}<span>Add ${plural(add,'table','tables')} of ${per}</span></button></div>`;}
-    else acts=`<div class="st-acts"><button type="button" class="button" data-act="auto">${icon('i-wand')}<span>${tp===total?'Seat everyone for me':'Seat them for me'}</span></button><p class="help">Families stay together, and guests from the same side share tables. You can move anyone after.</p></div>`;
+    else acts=`<div class="st-acts"><button type="button" class="button" data-act="auto">${icon('i-wand')}<span>${tp===total?'Seat everyone for me':'Seat them for me'}</span></button><p class="help">Families stay together, and each side gets its own tables: the bride’s side from Table 1, then the groom’s. You can move anyone after.</p></div>`;
   }
   else{lead=`<p class="st-lead is-done">${icon('i-check')}Everyone coming has a seat</p>`;sub=`${plural(total,'person','people')} at ${plural(usedTables,'table','tables')}${ct&&at(ct).length?' and yours':''}. ${spare?`${plural(spare,'seat is','seats are')} still free.`:'Every seat is taken.'}`;}
   if(over.length)acts=`<p class="st-warn">${over.length===1?`${esc(NameOf(over[0]))} has`:`${over.length} tables have`} more people than chairs, shown in red below. Press Change on ${over.length===1?'it':'each'} to add chairs, or move someone.</p>`+acts;
@@ -532,7 +575,7 @@ function renderPicked(){
   el.innerHTML=`<div class="picked-main"><p class="picked-who"><b>${esc(g.name)}</b></p><p class="picked-meta">${plural(g.people,'person','people')}${side?` · ${side}`:''}${g.table?` · at ${esc(nameOf(tableOf(g.table)))} now`:''}</p></div>
     <button type="button" class="button is-quiet is-small picked-cancel" data-act="unpick">Cancel</button>
     <p class="picked-do">${fits.length?(g.table?'Move them to:':'Seat them at:'):`No table has ${plural(g.people,'seat','seats')} free for them. Add a table, or add chairs to one.`}</p>
-    <div class="picked-tables" role="group" aria-label="Tables with room">${fits.length?fits.map(t=>`<button type="button" class="pick-table" data-act="seat-here" data-table="${esc(t.id)}"><b>${esc(NameOf(t))}</b><span>${free(t)===cap(t)?'empty':`${free(t)} free`}</span></button>`).join(''):`<button type="button" class="pick-table is-add" data-act="add-table">${icon('i-plus')}<b>Add a table</b></button>`}</div>
+    <div class="picked-tables" role="group" aria-label="Tables with room">${fits.length?fits.map(t=>{const s=t.couple?'':sideOf(t);return `<button type="button" class="pick-table" data-act="seat-here" data-table="${esc(t.id)}"><b>${esc(NameOf(t))}</b>${s?`<i class="pt-side is-${s}">${SIDE_SHORT[s]}</i>`:''}<span>${free(t)===cap(t)?'empty':`${free(t)} free`}</span></button>`;}).join(''):`<button type="button" class="pick-table is-add" data-act="add-table">${icon('i-plus')}<b>Add a table</b></button>`}</div>
     ${g.table?`<span class="picked-acts is-links"><button type="button" class="text-button" data-act="unseat" data-guest="${g.id}">Back to Still to seat</button><a class="text-button" href="${esc(g.path)}#table" target="_blank" rel="noopener">See what they’ll see</a></span>`:''}`;
   el.hidden=false;if(PHONE.matches)$('#toast').hidden=true;
   // A new person picked up starts the row of tables from its beginning.
@@ -593,8 +636,8 @@ function tableSVG(t){
     <circle class="halo" r="${(m.ring+m.dot+10).toFixed(1)}"/>${seats.join('')}<circle class="disc" r="${m.r.toFixed(1)}"/><text class="num" y="${(m.num*0.36).toFixed(1)}" style="font-size:${m.num.toFixed(1)}px">${t.n}</text></g>`;
 }
 function emptySVG(){
-  if(R.length||T.length)return '';
-  return `<text class="p-empty-title" x="450" y="490">An empty hall</text><text class="p-empty-text" x="450" y="532">Add your own table first, then the rest, with the buttons above.</text>`;
+  if(R.length||T.some(t=>t.x!=null))return '';
+  return `<text class="p-empty-title" x="450" y="490">An empty hall</text><text class="p-empty-text" x="450" y="532">Put your tables on it, and add the stage and the entrance, with the buttons above.</text>`;
 }
 function renderPlan(){
   const svg=$('#floor');
@@ -603,12 +646,19 @@ function renderPlan(){
   svg.innerHTML=M.roomSVG('plan',{building:true,bg:ui.bg,fade:S.fade||0.35})
     +R.map(f=>M.featureSVG(f,{pid:'plan',building:true,selected:ui.selFeat===f.id,clash:CLASH.has(f.id)})).join('')
     +T.filter(t=>t.x!=null).map(tableSVG).join('')+emptySVG();
-  const hasCouple=!!T.find(t=>t.couple),ac=$('#add-couple');ac.disabled=hasCouple;ac.querySelector('span').textContent=hasCouple?'Your table is in':'Your table';
+  // The tables made on Seat guests that aren't on the map yet: a tap puts one on, nothing goes on by itself.
+  const off=T.filter(t=>t.x==null).sort((a,b)=>(b.couple?1:0)-(a.couple?1:0)||a.n-b.n);
+  $('#build-tables').innerHTML=!T.length
+    ?`<p class="build-title">Your tables</p><p class="help">They appear here once you set out your tables on Seat guests.</p>`
+    :off.length
+      ?`<p class="build-title">Put your tables on the map</p><div class="tray" role="group" aria-label="Tables not on the map yet">${off.map(t=>`<button type="button" class="tray-t${t.couple?' is-couple':''}" data-act="place" data-table="${esc(t.id)}" aria-label="Put ${esc(nameOf(t))} on the map">${t.couple?`${icon('i-rings')}<span>Your table</span>`:t.n}</button>`).join('')}</div><p class="help">Tap one to put it on the map, then drag it to where it stands.</p>`
+      :`<p class="build-title">Your tables</p><p class="help tray-done">${icon('i-check')}<span>Every table is on the map.</span></p>`;
   const c=$('#clear-confirm');
-  if(ui.clearing){c.innerHTML=`<p>Clear the map? The stage, dance floor, bar and entrance go, and the tables are set out in plain rows again. Who sits where doesn’t change. Undo brings it back.</p><div><button type="button" class="button is-danger is-small" data-act="clear-yes">Clear the map</button><button type="button" class="button is-quiet is-small" data-act="clear-no">Keep it</button></div>`;c.hidden=false;}
+  if(ui.clearing){c.innerHTML=`<p>Clear the map? Everything comes off it: the stage, dance floor, bar, entrance and every table. Who sits where doesn’t change. Undo brings it back.</p><div><button type="button" class="button is-danger is-small" data-act="clear-yes">Clear the map</button><button type="button" class="button is-quiet is-small" data-act="clear-no">Keep it</button></div>`;c.hidden=false;}
   else c.hidden=true;
-  const hint=$('#r-hint');
-  hint.textContent=CLASH.size?'Some pieces are on top of each other, shown in red. Drag them apart, or press Set the round tables out in rows.':'Drag anything to where it stands in the hall. Tap it to change, turn or remove it.';
+  const hint=$('#r-hint'),placed=R.length||T.some(t=>t.x!=null);
+  hint.textContent=CLASH.size?'Some pieces are on top of each other, shown in red. Drag them apart, or press Put every round table on, in rows.'
+    :placed?'Drag anything to where it stands in the hall. Tap it to turn it, or take it off.':'The map is empty. Put your tables on it, and add the stage and the entrance.';
   hint.classList.toggle('is-clash',CLASH.size>0);
   // Whether guests see this map: hidden until the couple say it matches the hall.
   const ms=$('#map-strip');ms.className='map-strip '+(S.map?'is-on':'is-off');
@@ -627,17 +677,17 @@ const BUILD_HOWTO=`<h3>Making the map</h3>
   <ol class="howto">
     <li><span class="howto-n">1</span><span>If the hotel has sent their floor plan, <b>put it behind the hall</b>. A photo or screenshot is fine.</span></li>
     <li><span class="howto-n">2</span><span><b>Add</b> the stage, the dance floor and the entrance with the buttons, and drag each where it is.</span></li>
-    <li><span class="howto-n">3</span><span><b>Drag each table</b> to its place. Tap anything to change, turn or remove it.</span></li>
+    <li><span class="howto-n">3</span><span><b>Put your tables on</b>, one tap each, and drag each to its place. Tap anything to turn it or take it off.</span></li>
     <li><span class="howto-n">4</span><span>When it matches the hall, press <b>Show guests the map</b>. They see it with their own table in gold.</span></li>
   </ol>
-  <p class="help">Undo puts back the last change.</p>`;
+  <p class="help">Nothing here changes who sits where. Undo puts back the last change.</p>`;
+// On the map, a table is only where it stands: its chairs and who sits there are changed on Seat guests.
 function tablePanel(t){
-  const long=t.shape==='long',c=cap(t),u=used(t),id=esc(t.id),min=t.couple?2:1,max=t.couple?12:long?30:16;
-  let h=`<div class="p-head"><div class="p-title"><span class="p-num${long?' is-long':''}">${t.couple?icon('i-rings'):t.n}</span><div><h3>${esc(NameOf(t))}</h3><p class="help">${t.couple?'Naveen &amp; Dulanjani, always together':`${u} of ${c} seats taken`}</p></div></div><button type="button" class="button is-quiet is-small" data-act="close">Done</button></div>`;
-  h+=`<p class="help">Drag it to where it stands in the hall.${long?' Turn it to run the other way.':''}</p>`;
-  h+=`<div class="stepper"><span>${t.couple?'Chairs at your table':'Chairs at this table'}</span><span class="ctrl"><button type="button" data-act="seats" data-table="${id}" data-d="-1" aria-label="One chair fewer"${t.seats<=min?' disabled':''}>${icon('i-minus')}</button><output aria-live="polite">${t.seats}</output><button type="button" data-act="seats" data-table="${id}" data-d="1" aria-label="One more chair"${t.seats>=max?' disabled':''}>${icon('i-plus')}</button></span></div>`;
+  const long=t.shape==='long',c=cap(t),u=used(t),side=t.couple?'':sideOf(t);
+  let h=`<div class="p-head"><div class="p-title"><span class="p-num${long?' is-long':''}">${t.couple?icon('i-rings'):t.n}</span><div><h3>${esc(NameOf(t))}</h3><p class="help">${t.couple?'Naveen &amp; Dulanjani, always together':`${u} of ${c} seats taken${side?` · ${SIDE_WORDS[side]}`:''}`}</p></div></div><button type="button" class="button is-quiet is-small" data-act="close">Done</button></div>`;
+  h+=`<p class="help">Drag it to where it stands in the hall.${long?' Turn it to run the other way.':''} Its chairs and guests are changed on Seat guests.</p>`;
   if(long)h+=`<div class="p-acts"><button type="button" class="button is-quiet is-small" data-act="turn">${icon('i-turn')}<span>Turn it</span></button></div>`;
-  h+=ui.confirm===t.id?confirmRemove(t):`<button type="button" class="text-button is-danger" data-act="remove-table" data-table="${id}">${icon('i-trash')}Remove ${esc(nameOf(t))}</button>`;
+  h+=`<button type="button" class="text-button" data-act="unplace">${icon('i-x')}Take ${esc(nameOf(t))} off the map</button>`;
   return h;
 }
 function featPanel(f){
@@ -678,15 +728,37 @@ function renderReveal(){
   $('#reveal-line').innerHTML=S.revealed
     ?'Guests can see their table on their invitation <b>now</b>.'
     :`Guests see their table on their invitation from <b>${esc(S.revealWords)}</b>. Until then it looks just as it does today.`;
-  const tg=$('#reveal-toggle');tg.setAttribute('aria-expanded',ui.reveal);tg.textContent=ui.reveal?'Close':'Change';
-  $('#reveal-more').hidden=!ui.reveal;
-  const sel=$('#reveal'),opts=boot.reveals.map(r=>`<option value="${r.key}"${r.key===S.reveal?' selected':''}>From ${esc(revealOption(r.words))}</option>`);
+}
+
+/* ---------- Settings: when guests see their table, whether they see who they sit with, and the map ---------- */
+function mapHelp(){
+  if(!S.mapOn)return 'Off. There’s no Hall map tab, and guests never see a map. They get their table number, and the number stands and the hotel staff show them the way.';
+  return S.map?'On. Guests see the map, with their own table in gold.'
+    :'On. The Hall map tab is beside Send table numbers. Its map starts empty, and guests don’t see it until you say it matches the hall.';
+}
+function settingsHTML(){
+  const opts=boot.reveals.map(r=>`<option value="${r.key}"${r.key===S.reveal?' selected':''}>From ${esc(revealOption(r.words))}</option>`);
   if(!S.reveal)opts.push(`<option value="" selected>From ${esc(revealOption(S.revealWords))}</option>`);
-  if(document.activeElement!==sel)sel.innerHTML=opts.join('');
-  const mates=$('#mates');if(document.activeElement!==mates)mates.checked=!!S.mates;
-  $('#map-line').innerHTML=S.map
-    ?`They also see the map of the hall, with their table in gold. <button type="button" class="text-button" data-act="view" data-view="hall">Hall map</button>`
-    :`They don’t see a map of the hall: just their table number and how to find it. <button type="button" class="text-button" data-act="view" data-view="hall">Hall map</button>`;
+  return `<div class="modal-head"><h3>Settings</h3><button type="button" class="button is-quiet is-small" data-act="modal-close">Close</button></div>
+    <div class="set-list" id="settings">
+      <div class="set-row"><label class="set-q" for="set-reveal">When guests see their table</label><select class="pick" id="set-reveal">${opts.join('')}</select><p class="help">Until then, their invitation looks just as it does today.</p></div>
+      <div class="set-row"><label class="switch" for="set-mates"><input type="checkbox" id="set-mates"${S.mates?' checked':''}><span>Show guests who else is at their table (names only)</span></label></div>
+      <div class="set-row"><label class="switch" for="set-map"><input type="checkbox" id="set-map"${S.mapOn?' checked':''}><span>Use a map of the hall</span></label><p class="help" id="set-map-help">${esc(mapHelp())}</p></div>
+    </div>`;
+}
+function openSettings(){openModal(settingsHTML());}
+// While Settings is open, its switches follow what is saved (after a save, or if one couldn't be saved).
+function refreshSettings(force){
+  if($('#modal').hidden||!$('#settings'))return;
+  if(force){$('#modal-card').innerHTML=settingsHTML();return;}
+  const mates=$('#set-mates'),map=$('#set-map');
+  if(document.activeElement!==mates)mates.checked=!!S.mates;
+  if(document.activeElement!==map)map.checked=!!S.mapOn;
+  $('#set-map-help').textContent=mapHelp();
+}
+async function setMap(on){
+  const done=await saveSettings({mapOn:on});
+  if(done)toast(on?'The map is on. The Hall map tab is beside Send table numbers, with an empty map.':'The map is off. Guests won’t see a map: they get their table number.',false);
 }
 function sendRow(g,kind,next){
   const t=g.table?tableOf(g.table):null;let status='',act;
@@ -759,7 +831,7 @@ function openDownloads(){
 // The hall map as a picture file, drawn with its own colours and type so it reads anywhere.
 const PLAN_STYLE=`.p-room{fill:#fffcf5;stroke:#cab991;stroke-width:2}.p-inner{fill:none;stroke:#e6dbc4}.p-stage{fill:#f2eadb;stroke:#cab991;stroke-width:1.5}.p-dance{stroke:#cab991;stroke-width:1.2}.pq-a{fill:#f6eee0}.pq-b{fill:#efe4cf}.p-gap{fill:#fffcf5}.p-door{fill:none;stroke:#cab991;stroke-width:1.5;stroke-dasharray:3 4}.f-hit{fill:none}.gp-label{font:600 26px Arial,sans-serif;letter-spacing:3px;fill:#8a765a;text-anchor:middle}.gp-tbl .disc{fill:#fffcf5;stroke:#ac8b51;stroke-width:2.5}.gp-tbl .num{font:400 38px Georgia,serif;fill:#4a3a24;text-anchor:middle}.gp-bar{fill:#fffcf5;stroke:#ac8b51;stroke-width:3}.gp-names{font:400 26px Georgia,serif;fill:#796035;text-anchor:middle}.gp-tip{display:none}`;
 async function planPicture(){
-  const room={size:ui.s,tables:T.map(t=>({key:t.id,n:t.n,seats:t.seats,shape:t.shape,x:t.x,y:t.y,rot:t.rot,couple:t.couple})),items:R.map(f=>({key:f.id,kind:f.kind,x:f.x,y:f.y,k:f.k,rot:f.rot}))};
+  const room={size:ui.s,tables:T.filter(t=>t.x!=null).map(t=>({key:t.id,n:t.n,seats:t.seats,shape:t.shape,x:t.x,y:t.y,rot:t.rot,couple:t.couple})),items:R.map(f=>({key:f.id,kind:f.kind,x:f.x,y:f.y,k:f.k,rot:f.rot}))};
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1040" width="1800" height="2080"><style>${PLAN_STYLE}</style><rect width="900" height="1040" fill="#ffffff"/>${M.plan(room,{lang:'en',pid:'png'})}</svg>`;
   const img=new Image();
   img.onload=()=>{
@@ -793,15 +865,11 @@ function setTableCount(want,confirmed){
     toast(`${plural(n,'table','tables')} now.${sitting.length?` ${plural(sitting.length,'invitation','invitations')} went back to Still to seat.`:''}`);
     return;
   }
-  // New round tables take the lowest free numbers and the usual chairs, each with a free spot in the hall.
-  // When the hall is too full for that, every round table is set out again in rows, a little smaller.
+  // New round tables take the lowest free numbers and the usual chairs. They go on the map only if the
+  // couple put them there.
   snapshot();
   const per=modeSeats(),added=[];
   for(let i=cur;i<n;i++){const t={id:newKey('t'),n:nextNumber(),seats:per,shape:'round',rot:0,x:null,y:null};T.push(t);added.push(t);}
-  let rearranged=false;
-  for(const t of added)if(!placeRound(t)){rearranged=true;break;}
-  if(rearranged&&!arrangeRound())added.forEach(t=>{if(t.x==null){t.x=450;t.y=520;}});
-  if(added.length===1&&ui.view==='hall'){ui.selected=added[0].id;ui.selFeat=null;ui.confirm=null;}
   renderAll();persist();
   if(added.length===1&&ui.view==='seat'){
     landed(added[0].id);
@@ -819,6 +887,7 @@ function setPerTable(want){
 }
 
 function renderTabs(){
+  $('#tab-hall').hidden=!S.mapOn;
   $$('.tabs [data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===ui.view));
   VIEWS.forEach(v=>{$('#view-'+v).hidden=ui.view!==v;});
   const n=G.filter(g=>g.table&&g.phone&&(!g.sentAt||isMoved(g))).length,c=$('#send-count');
@@ -891,9 +960,14 @@ function addFeature(kind){
   ui.selFeat=f.id;ui.selected=null;ui.confirm=null;renderAll();persist();
   toast(`${FEAT[kind].name} added${ok?'':' in the middle of the hall: drag it into place'}.`);
 }
-function addCouple(){
-  const t={id:'couple',n:0,seats:2,shape:'round',rot:0,x:450,y:200,couple:true};T.push(t);
-  return placeFree(t,tableBox,[[450,200],[450,260],[450,140]]);
+// The couple's own table, back on the chart (not on the map: that is the couple's to do, if they use one).
+function addCouple(){T.push({id:'couple',n:0,seats:2,shape:'round',rot:0,x:null,y:null,couple:true});}
+// A table onto the map where it fits: your own table in front of the stage, a round table in the rows.
+function placeOnMap(t){
+  if(t.couple)return placeFree(t,tableBox,[[450,200],[450,260],[450,140]]);
+  if(t.shape==='long')return placeFree(t,tableBox,[]);
+  if(placeRound(t))return true;
+  t.x=450;t.y=520;return false;
 }
 const tableFrom=el=>tableOf(el.dataset.table||ui.selected);
 const ACT={
@@ -961,31 +1035,35 @@ const ACT={
   'add-table':()=>setTableCount(guestTables().length+1),
   'add-couple':()=>{
     if(T.find(t=>t.couple))return;
-    snapshot();const ok=addCouple();
-    if(ui.view==='hall'){ui.selected='couple';ui.selFeat=null;}
-    ui.confirm=null;renderAll();persist();
-    if(ui.view==='seat')landed('couple');
-    toast(ui.view==='hall'?`Your table is in the hall${ok?'':' in the middle: drag it into place'}. Drag it where it goes.`:'Your table is back: the two of you, side by side.');
+    snapshot();addCouple();
+    ui.confirm=null;renderAll();persist();landed('couple');
+    toast('Your table is back: the two of you, side by side.');
   },
-  'add-round':()=>setTableCount(guestTables().length+1),
-  'add-long':()=>{
-    snapshot();const t={id:newKey('t'),n:nextNumber(),seats:12,shape:'long',rot:0,x:null,y:null};T.push(t);
-    const ok=placeFree(t,tableBox,[]);
+  // The map: a table goes on only when it is put there, and comes off without leaving the seating chart.
+  place:el=>{
+    const t=tableOf(el.dataset.table);if(!t||t.x!=null)return;
+    snapshot();const ok=placeOnMap(t);
     ui.selected=t.id;ui.selFeat=null;ui.confirm=null;renderAll();persist();
-    toast(`Long table ${t.n} added${ok?'':' in the middle of the hall: drag it into place'}.`);
+    toast(`${esc(NameOf(t))} is on the map${ok?'':', in the middle'}. Drag it to where it stands in the hall.`);
+  },
+  unplace:()=>{
+    const t=tableOf(ui.selected);if(!t||t.x==null)return;
+    snapshot();t.x=null;t.y=null;t.rot=0;
+    ui.selected=null;ui.confirm=null;renderAll();persist();
+    toast(`${esc(NameOf(t))} is off the map. Who sits there hasn’t changed.`);
   },
   'add-feat':el=>addFeature(el.dataset.kind),
   'arrange-rows':()=>{
-    if(!roundTables().length){toast('There are no round tables to set out yet.',false);return;}
+    if(!roundTables().length){toast('There are no round tables yet. Set them out on Seat guests first.',false);return;}
     snapshot();const ok=arrangeRound();renderAll();persist();
-    toast(ok?'Round tables set out in rows, around everything else.':'There isn’t room for all the round tables. Make the stage or dance floor smaller, or use fewer tables.');
+    toast(ok?'Every round table is on the map, in rows around everything else.':'There isn’t room for all the round tables. Make the stage or dance floor smaller, or use fewer tables.');
   },
   'clear-room':()=>{ui.clearing=true;renderPlan();},
   'clear-no':()=>{ui.clearing=false;renderPlan();},
   'clear-yes':()=>{
-    snapshot();R=[];const c=T.find(t=>t.couple);if(c){c.x=450;c.y=200;}arrangeRound();
+    snapshot();R=[];T.forEach(t=>{t.x=null;t.y=null;t.rot=0;});
     ui.selected=null;ui.selFeat=null;ui.confirm=null;ui.clearing=false;renderAll();persist();
-    toast('The map is clear, and the tables are set out in rows. Who sits where hasn’t changed.');
+    toast('The map is empty again. Who sits where hasn’t changed.');
   },
   'feat-size':el=>{const f=featOf(ui.selFeat);if(!f)return;const k=clamp(Math.round(((f.k||1)+(+el.dataset.d)*0.1)*10)/10,0.6,1.6);if(k===f.k)return;snapshot();f.k=k;renderAll();persist();},
   turn:()=>{
@@ -1004,7 +1082,7 @@ const ACT={
     sendFloor(null);
   },
   'feat-remove':()=>{const f=featOf(ui.selFeat);if(!f)return;snapshot();R=R.filter(x=>x!==f);ui.selFeat=null;renderAll();persist();toast(`${FEAT[f.kind].name} removed.`);},
-  'reveal-toggle':()=>{ui.reveal=!ui.reveal;renderReveal();},
+  settings:()=>openSettings(),
   downloads:()=>openDownloads(),
   'plan-png':()=>planPicture(),
   'preview-message':el=>previewMessage(el.dataset.guest?+el.dataset.guest:null),
@@ -1185,8 +1263,13 @@ $('#build-bg').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&
 $('#n-tables').addEventListener('change',e=>setTableCount(e.target.value));
 $('#n-seats').addEventListener('change',e=>setPerTable(e.target.value));
 ['#n-tables','#n-seats'].forEach(q=>$(q).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();}}));
-$('#reveal').addEventListener('change',e=>{if(e.target.value)saveSettings({reveal:e.target.value});});
-$('#mates').addEventListener('change',e=>saveSettings({mates:e.target.checked}));
+// Settings, in the box that opens over the page.
+$('#modal').addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='set-reveal'){if(el.value)saveSettings({reveal:el.value});}
+  else if(el.id==='set-mates')saveSettings({mates:el.checked});
+  else if(el.id==='set-map')setMap(el.checked);
+});
 
 /* ---------- Start ---------- */
 // What stays in view while scrolling sits just under the menu bar, whatever height the bar has.
@@ -1195,10 +1278,10 @@ barHeight();addEventListener('resize',barHeight);
 // Turning a phone, or narrowing a window past a phone's width, swaps the two ways of picking a table.
 if(PHONE.addEventListener)PHONE.addEventListener('change',()=>renderAll());else if(PHONE.addListener)PHONE.addListener(()=>renderAll());
 load(boot.state);
+// A link to the Hall map while the map is off opens the seating chart, under the seating chart's address.
+if(ui.view==='seat'&&/hall\/$/.test(location.pathname))history.replaceState(null,'',location.pathname.replace(/hall\/$/,''));
 // The first visit starts with the two of you, side by side, always together.
 if(version===0&&!T.length&&!R.length){addCouple();persist();}
-// A table the hall has no place for yet (none should be) is given one.
-if(T.some(t=>t.x==null)){T.filter(t=>t.x==null).forEach(t=>{if(t.couple||t.shape==='long')placeFree(t,tableBox,[]);else if(!placeRound(t)){t.x=450;t.y=520;}});persist();}
 // Until there are tables, the box that sets them out is open.
 ui.setup=!guestTables().length;
 renderAll();

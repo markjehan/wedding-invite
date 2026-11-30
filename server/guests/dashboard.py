@@ -362,7 +362,7 @@ def table_text(request, guest, table, change=False):
     """A guest's table message, worded for the moment it is sent."""
     plan, now = TablePlan.current(), timezone.localtime()
     return whatsapp.table_message(guest, table, f'{link_of(request, guest)}#table', days=(WEDDING - now.date()).days,
-                                  hour=now.hour, show_map=plan.show_map, show_mates=plan.show_mates, change=change)
+                                  hour=now.hour, show_map=plan.guests_see_map, show_mates=plan.show_mates, change=change)
 
 
 def send_table(request, guest, change=False):
