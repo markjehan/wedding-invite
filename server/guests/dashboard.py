@@ -359,10 +359,13 @@ def send(request, pk):
 
 
 def table_link(request, guest, table):
-    """The guest's own link with ?table=: it opens the small table page (table.html), and makes WhatsApp show the picture of their table
-    under the message (see seating.card_for), and a new number after a move makes it fetch it afresh."""
+    """The guest's own link with ?table=: it opens the small table page (table.html) and makes WhatsApp show
+    the picture of their table under the message (see seating.card_for). WhatsApp keeps the picture it
+    fetched for a link, so the link also carries the pictures' version (v=): a new number after a move, or
+    new pictures, make every link new to WhatsApp and it fetches the picture afresh."""
     link = link_of(request, guest)
-    return f'{link}{"&" if "?" in link else "?"}table={"head" if table.is_couple else table.number}'
+    return (f'{link}{"&" if "?" in link else "?"}table={"head" if table.is_couple else table.number}'
+            f'&v={seating.CARD_VERSION}')
 
 
 def table_text(request, guest, table, change=False):

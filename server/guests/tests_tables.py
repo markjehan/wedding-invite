@@ -319,7 +319,7 @@ class SendTests(TablesTestCase):
         self.assertTrue(response['Location'].startswith('https://api.whatsapp.com/send?phone=94770000001&text='))
         text = unquote(response['Location'])
         self.assertIn('Your table: Table 1\nWe\'ve kept 2 seats for you there.', text)
-        self.assertIn('See where it is in the Centrium Ballroom 👇\nhttp://testserver/?name=Sunil+and+Kamala&table=1', text)
+        self.assertIn('See where it is in the Centrium Ballroom 👇\nhttp://testserver/?name=Sunil+and+Kamala&table=1&v=2', text)
         self.sunil.refresh_from_db()
         self.assertEqual(self.sunil.table_sent_number, 1)
         self.assertIsNotNone(self.sunil.table_sent_at)
