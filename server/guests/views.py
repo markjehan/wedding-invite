@@ -13,9 +13,9 @@ from . import names, seating, site
 from .models import Guest, ReplyTo
 
 
-def _page(request, data, status=200):
+def _page(request, data, status=200, card=None):
     base = settings.SITE_URL or request.build_absolute_uri('/').rstrip('/')
-    response = HttpResponse(site.page(data, base), status=status)
+    response = HttpResponse(site.page(data, base, card), status=status)
     # A personal page carries the guest's name and reply: never kept by a browser or a proxy, never
     # listed by a search engine.
     response['Cache-Control'] = 'no-store'
@@ -90,7 +90,8 @@ def _guest_page(request, guest):
     table = seating.for_guest(guest, preview=request.user.is_authenticated and request.user.is_staff)
     if table:
         data['table'] = table
-    return _page(request, data)
+    # Their table message links here with ?table=: WhatsApp's card under it shows their table in the hall.
+    return _page(request, data, card=seating.card_for(guest) if 'table' in request.GET else None)
 
 
 # The guest's code in the address is what lets them in; there is no login and no cookie to borrow,

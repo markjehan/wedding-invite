@@ -306,7 +306,7 @@ class SendTests(TablesTestCase):
         self.assertTrue(response['Location'].startswith('https://api.whatsapp.com/send?phone=94770000001&text='))
         text = unquote(response['Location'])
         self.assertIn('Your table: Table 1\nWe\'ve kept 2 seats for you there.', text)
-        self.assertIn('See where it is in the Centrium Ballroom 👇\nhttp://testserver/?name=Sunil+and+Kamala#table', text)
+        self.assertIn('See where it is in the Centrium Ballroom 👇\nhttp://testserver/?name=Sunil+and+Kamala&table=1#table', text)
         self.sunil.refresh_from_db()
         self.assertEqual(self.sunil.table_sent_number, 1)
         self.assertIsNotNone(self.sunil.table_sent_at)
@@ -386,7 +386,8 @@ class GuestPageTests(TablesTestCase):
         self.assertEqual(data['table']['preview'], {'en': '6.00 am on Monday 7 December', 'si': 'දෙසැම්බර් 7 සඳුදා, පෙ.ව. 6.00'})
 
     def test_from_the_morning_each_guest_sees_their_table(self):
-        self.reveal()
+        # Who else is at their table shows only once the couple tick it.
+        self.reveal(show_mates=True)
         data = invite_data(self.client.get(f'/{self.sunil.code}'))
         self.assertEqual(data['table'], {'number': 1, 'people': 2, 'couple': False,
                                          'mates': [{'name': 'The Perera family', 'si': 'The Perera family'}],

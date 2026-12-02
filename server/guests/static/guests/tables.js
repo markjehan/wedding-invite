@@ -665,9 +665,19 @@ function sendRow(g,kind,next){
   else act=`<button type="button" class="button is-whatsapp is-small" data-act="send" data-kind="table" data-guest="${g.id}">${icon('i-send')}<span>Send</span></button>`;
   return `<li class="srow${next?' is-next':''}"><div class="s-who"><p class="s-name">${esc(g.name)}</p><p class="s-meta">${t?`<span class="s-table">${esc(NameOf(t))}</span>`:''}${g.phone?`<span>${esc(g.phone)}</span>`:''}${status?`<span class="s-status is-${kind}">${status}</span>`:''}</p></div><div class="s-act">${act}</div></li>`;
 }
+// What guests are shown, as two ticks in plain view at the top of Send: who else is at their table (off until
+// the couple tick it) and the map of the hall. Settings holds the same two.
+function renderTicks(){
+  const box=$('#ticks');if(!box)return;
+  const had=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:null;
+  const tick=(id,on,title,text)=>`<label class="tick${on?' is-on':''}" for="${id}"><input type="checkbox" id="${id}"${on?' checked':''}><span class="tick-box" aria-hidden="true">${icon('i-check')}</span><span class="tick-text"><b>${title}</b><span>${text}</span></span></label>`;
+  box.innerHTML=tick('tick-mates',!!S.mates,'Show guests who else is at their table','Ticked, each guest’s invitation lists the names at their table. Left unticked, they see only their own table.')
+    +tick('tick-map',!!S.map,'Show guests the map of the hall','Their table lit up in gold: on their invitation, and as a picture with their WhatsApp message.');
+  if(had&&ui.keyboard){const el=$('#'+had);el&&el.focus({preventScroll:true});}
+}
 function renderSend(){
   if(ui.view!=='send')return;
-  renderReveal();
+  renderReveal();renderTicks();
   const side=ui.sendSide,all=coming().filter(g=>!side||g.side===side);
   $$('[data-act="send-side"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===side));
   const ready=all.filter(g=>g.table&&g.phone);
@@ -711,13 +721,15 @@ async function previewMessage(id){
   try{
     const answer=await fetch(`${urlFor(URLS.message,g.id)}${isMoved(g)?'?kind=change':''}`,{credentials:'same-origin',headers:{Accept:'application/json'}});
     if(!answer.ok)throw new Error(answer.status);
-    const {text,phone}=await answer.json();
+    const {text,phone,card}=await answer.json();
+    // The picture WhatsApp shows with the message: the hall, their table lit up, and its number.
+    const linkCard=card?`<span class="wa-card"><img src="${esc(card.image)}" alt="" width="1200" height="630"><span class="wa-card-text"><b>${esc(card.title)}</b><span>naveenwedsdulanjani.com</span></span></span>`:'';
     const t=tableOf(g.table),where=onHall(t);
     // Beside the message, the hall as the link shows it to them: their table found and lit up.
     const map=where?`<figure class="pv-map"><svg class="hall-map" viewBox="${M.VIEWBOX}" role="img" aria-label="${esc(NameOf(t))} in the hall, lit up in gold">${M.hall({pid:'pv',mine:mapNumber(t)})}</svg><figcaption>${S.map?`What ${esc(g.name)} sees when they open the link${S.revealed?'':`, from ${esc(S.revealWords)}`}.`:'Where they sit. Guests don’t see the map at the moment: it’s off in Settings.'} <button type="button" class="text-button" data-act="pv-again">Play it again</button></figcaption></figure>`:'';
     openModal(`<div class="modal-head"><h3>The message for ${esc(g.name)}</h3><button type="button" class="button is-quiet is-small" data-act="modal-close">Close</button></div>
-      <p class="help">Send opens WhatsApp on a chat with ${esc(phone||'them')}, with this already written. Each guest’s has their own name, table and link.</p>
-      <div class="pv-grid${where?' has-map':''}"><div class="wa-preview"><div class="bubble">${esc(text).replace(/(https?:\/\/\S+)/g,'<span class="lnk">$1</span>')}</div></div>${map}</div>`,where);
+      <p class="help">Send opens WhatsApp on a chat with ${esc(phone||'them')}, with this already written. Each guest’s has their own name, table and link${card?', and WhatsApp shows the picture of their table with it':''}.</p>
+      <div class="pv-grid${where?' has-map':''}"><div class="wa-preview"><div class="bubble">${linkCard}${esc(text).replace(/(https?:\/\/\S+)/g,'<span class="lnk">$1</span>')}</div></div>${map}</div>`,where);
     const pv=$('#modal-card .pv-map svg');pvPlay=pv?M.reveal(pv):null;
   }catch(error){toast('The message couldn’t be shown just now. Please try again.',false);}
 }
@@ -1061,6 +1073,15 @@ $('#q').addEventListener('input',e=>{ui.q=e.target.value.trim().toLowerCase();ui
 $('#n-tables').addEventListener('change',e=>setTableCount(e.target.value));
 $('#n-seats').addEventListener('change',e=>setPerTable(e.target.value));
 ['#n-tables','#n-seats'].forEach(q=>$(q).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();}}));
+// The two ticks at the top of Send.
+$('#ticks').addEventListener('change',async e=>{
+  const el=e.target;
+  if(el.id==='tick-mates'){
+    const on=el.checked;
+    if(await saveSettings({mates:on}))toast(on?'Guests will see who else is at their table.':'Guests won’t see who else is at their table, only their own table number.',false);
+  }
+  else if(el.id==='tick-map')setMap(el.checked);
+});
 // Settings, in the box that opens over the page.
 $('#modal').addEventListener('change',e=>{
   const el=e.target;

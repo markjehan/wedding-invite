@@ -283,6 +283,28 @@ def on_the_hall(table):
     return table.is_couple or table.number in HALL_NUMBERS
 
 
+# The picture for each table, 1200 × 630 as WhatsApp wants it: the hall as the hotel set it with that table
+# lit up in gold, and its number. Made by build_assets/hall_cards/ from the same drawing guests see; a
+# changed picture needs a new name (the files are kept by browsers for a day).
+CARD = 'assets/hall/{}-v1.jpg'
+
+
+def card_name(table):
+    return 'head-table' if table.is_couple else f'table-{table.number}'
+
+
+def card_for(guest):
+    """What WhatsApp shows under a guest's table message: the picture of their table in the hall, and a
+    title. Only for a guest who is coming, at a table the hotel's plan has, while guests see the map;
+    otherwise None, and their link shows the invitation's own picture."""
+    table = guest.table if guest.reply == 'yes' else None
+    if table is None or not on_the_hall(table) or not TablePlan.current().guests_see_map:
+        return None
+    where = 'with Naveen & Dulanjani' if table.is_couple else f'Table {table.number}'
+    return {'image': CARD.format(card_name(table)), 'title': f'Your table: {where}',
+            'alt': f'The Centrium Ballroom, with your table ({where}) lit up in gold'}
+
+
 def for_guest(guest, preview=False):
     """What a guest's own invitation shows about their table, or None.
 

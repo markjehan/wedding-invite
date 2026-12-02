@@ -113,11 +113,13 @@
       <div class="reveal-top">
         <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>
         <div class="reveal-text">
-          <h2 class="visually-hidden" id="reveal-title">What guests see</h2>
+          <h2 class="reveal-title" id="reveal-title">What guests see</h2>
           <p id="reveal-line"></p>
         </div>
         <button type="button" class="button is-quiet is-small" data-act="settings" aria-haspopup="dialog">Change</button>
       </div>
+      {# Two ticks, in plain view: who else is at their table (off until ticked), and the hall with their table lit up. #}
+      <div class="ticks" id="ticks" role="group" aria-label="What guests are shown"></div>
     </section>
     <section class="sheet send-top" id="send-top" aria-live="polite" aria-label="Sending"></section>
     <div class="send-bar">

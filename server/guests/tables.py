@@ -189,7 +189,10 @@ def message(request, pk):
     if guest.table is None:
         raise Http404
     change = request.GET.get('kind') == 'change'
-    return JsonResponse({'text': table_text(request, guest, guest.table, change), 'phone': written(guest.phone)})
+    card = seating.card_for(guest)
+    if card:
+        card['image'] = '/' + card['image']
+    return JsonResponse({'text': table_text(request, guest, guest.table, change), 'phone': written(guest.phone), 'card': card})
 
 
 def _seated():

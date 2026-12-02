@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.utils.html import json_script
+from django.utils.html import escape, json_script
 
 # Python's table misses these on a stock Windows install, and a wrong type means the browser
 # refuses the font or will not play the score.
@@ -67,15 +67,20 @@ def content_type(path):
     return mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
 
 
-def page(data, base=''):
+def page(data, base='', card=None):
     """index.html with what the page needs to know about this visit, as JSON for invitation.js.
 
     `base` is the site's address, like https://wedding-invite-mark-6689.vercel.app: the link card's
-    picture is given in full, because WhatsApp will not follow a relative address to fetch it.
+    picture is given in full, because WhatsApp will not follow a relative address to fetch it. `card`
+    ({image, title, alt}) changes the link card itself: a guest's table link shows their table.
     """
     text, _ = _index()
     if '</head>' not in text:
         raise ValueError('index.html has no </head> to put the guest details before.')
+    if card:
+        for name, value in (('og:image', card['image']), ('og:title', card['title']), ('og:image:alt', card['alt'])):
+            text = re.sub(rf'<meta property="{re.escape(name)}" content="[^"]*">',
+                          f'<meta property="{name}" content="{escape(value)}">', text, count=1)
     if base:
         text = text.replace('<meta property="og:image" content="assets/', f'<meta property="og:image" content="{base}/assets/', 1)
     return text.replace('</head>', f'  {json_script(data, "invite-data")}\n</head>', 1)

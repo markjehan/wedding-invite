@@ -178,7 +178,8 @@ class TablePlan(models.Model):
     """
 
     reveal_at = models.DateTimeField('tables appear on guests’ links from', default=reveal_default)
-    show_mates = models.BooleanField('guests see who else is at their table', default=True)
+    # Off until the couple tick it (Send table numbers): each guest then sees the names at their table.
+    show_mates = models.BooleanField('guests see who else is at their table', default=False)
     # Whether guests see the map of the hall, the hotel's own plan with their table lit up: both switches
     # on (Show guests the map of the hall, in Settings). On from the start, now that the map is the hotel's.
     map_on = models.BooleanField('the couple use a map of the hall', default=True)

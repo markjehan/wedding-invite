@@ -358,10 +358,17 @@ def send(request, pk):
     return redirect(whatsapp.chat_url(guest, link_of(request, guest), reminder))
 
 
+def table_link(request, guest, table):
+    """The guest's own link, opening at their table. ?table= makes WhatsApp show the picture of their table
+    under the message (see seating.card_for), and a new number after a move makes it fetch it afresh."""
+    link = link_of(request, guest)
+    return f'{link}{"&" if "?" in link else "?"}table={"head" if table.is_couple else table.number}#table'
+
+
 def table_text(request, guest, table, change=False):
     """A guest's table message, worded for the moment it is sent."""
     plan, now = TablePlan.current(), timezone.localtime()
-    return whatsapp.table_message(guest, table, f'{link_of(request, guest)}#table', days=(WEDDING - now.date()).days,
+    return whatsapp.table_message(guest, table, table_link(request, guest, table), days=(WEDDING - now.date()).days,
                                   hour=now.hour, show_map=plan.guests_see_map, show_mates=plan.show_mates, change=change)
 
 
