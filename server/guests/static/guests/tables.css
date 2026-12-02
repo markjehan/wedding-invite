@@ -328,7 +328,8 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;-webkit-user-selec
 .s-act{display:flex;justify-content:flex-end}
 .s-empty{padding:18px;color:var(--ink-soft)}
 
-/* ---------- The hall map ---------- */
+/* ---------- The hall map: Avenra Gardens' own plan (table-map.js draws it, in its own look), with every
+   table's guests a tap away: in the panel beside the map on a computer, in a card over it on a phone. ---------- */
 .hall-intro{display:grid;overflow:hidden}
 .hall-text{padding:18px 22px;display:grid;gap:6px}
 .hall-text h2{font-size:21px}
@@ -338,93 +339,97 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;-webkit-user-selec
 .map-strip.is-on{background:var(--coming-wash);color:#2f4a25}
 .map-strip>.icon{flex:none}
 .map-strip p{flex:1 1 260px;min-width:0}
-.strip-acts{display:flex;flex-wrap:wrap;gap:8px}
 .hall-grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
-@container (min-width:960px){.hall-grid{grid-template-columns:minmax(0,1fr) 300px}.panel{align-self:start;position:sticky;top:calc(var(--bar-h,68px) + 16px)}}
-.room{min-width:0;display:flex;flex-direction:column}
-.build{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 16px 16px;border-bottom:1px solid var(--rule);background:var(--tint)}
-.build-title{font:600 13px/1.4 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
-.build-buttons{display:flex;flex-wrap:wrap;gap:6px}
-.build-buttons .button{padding:0 12px;gap:7px;font-size:15px}
-.build-buttons .button .icon{width:18px;height:18px;color:var(--gold)}
-.build-buttons .button:disabled{opacity:.55;cursor:default;transform:none}
-.build-buttons .button:disabled:hover{background:var(--sheet);border-color:var(--line);color:var(--ink)}
-.build-more{display:flex;flex-wrap:wrap;gap:0 20px}
-.build-more .text-button{font-size:15px}
-/* The tables not on the map yet, a tap each to put one on. */
-.build-tables{display:grid;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
-.tray{display:flex;flex-wrap:wrap;gap:6px}
-.tray-t{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:46px;min-height:46px;padding:0 10px;border:1px solid var(--line);border-radius:99px;background:var(--sheet);color:var(--ink);font:400 19px/1 var(--f-fig);font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
-.tray-t.is-couple{padding:0 14px 0 12px;font:600 15px/1 var(--f-ui);color:var(--action)}
-.tray-t .icon{width:18px;height:18px;color:var(--gold)}
-@media (hover:hover){.tray-t:hover{border-color:var(--gold);background:var(--wash)}}
-.tray-t:active{background:var(--wash)}
-.tray-done{display:flex;align-items:center;gap:6px}
-.tray-done .icon{width:18px;height:18px;color:var(--gold)}
-.build-bg{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--rule)}
-.build-bg-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:15px;color:var(--ink-soft)}
-.build-bg-row .text-button{font-size:15px}
-.file-btn{cursor:pointer}
-.file-btn .icon{width:18px;height:18px;color:var(--gold)}
-.r-hint{padding:12px 16px 0;font-size:15px;font-weight:600;color:var(--waiting)}
-.r-hint.is-clash{color:var(--declined)}
-.plan-wrap{padding:8px 12px 12px}
-/* With many tables a phone shows the hall larger and lets it scroll sideways inside its box. */
-@container (max-width:640px){.plan-wrap.is-dense{overflow-x:auto;overscroll-behavior-x:contain}.plan-wrap.is-dense #floor{width:640px;max-width:none;max-height:none}}
-#floor{display:block;width:100%;height:auto;max-height:860px;margin:0 auto;touch-action:pan-x pan-y}
-#floor .tbl,#floor .feat{touch-action:none}
-.phone-note{margin:12px 16px 0;padding:10px 12px;border-radius:10px;background:var(--tint);font-size:15px;color:var(--ink-soft)}
-@media (pointer:fine) and (min-width:900px){.phone-note{display:none}}
+@container (min-width:960px){.hall-grid{grid-template-columns:minmax(0,1fr) 340px}.panel{align-self:start;position:sticky;top:calc(var(--bar-h,68px) + 16px);max-height:calc(100vh - var(--bar-h,68px) - 32px);overflow:auto;overscroll-behavior:contain}}
+.room{min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.hall-key{display:grid;gap:8px;padding:12px 16px;border-bottom:1px solid var(--rule);background:var(--tint)}
+.hall-key .st-warn{margin:0}
+.hk-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14.5px;color:var(--ink-soft)}
+.hk-list li{display:inline-flex;align-items:center;gap:8px}
+.hk-sw{flex:none;width:20px;height:13px;border-radius:4px;border:2px solid var(--ink);background:#fffdf8}
+.hk-sw.is-bride{background:var(--bride-wash);border-color:var(--bride)}
+.hk-sw.is-groom{background:var(--groom-wash);border-color:var(--groom)}
+.hk-sw.is-both{background:linear-gradient(90deg,var(--bride-wash) 50%,var(--groom-wash) 50%)}
+.hk-sw.is-empty{border-style:dashed;border-color:var(--ink-faint)}
+.hk-sw.is-off{border-style:dotted;border-color:var(--line);background:none}
+.hk-ring{flex:none;width:18px;height:18px;border-radius:50%;background:conic-gradient(var(--gold) 0 70%,var(--rule) 0);-webkit-mask:radial-gradient(circle,transparent 4.5px,#000 5px);mask:radial-gradient(circle,transparent 4.5px,#000 5px)}
+.plan-wrap{position:relative;padding:10px 12px 12px}
+#floor{max-height:calc(100vh - var(--bar-h,68px) - 40px);min-height:280px;margin:0 auto}
 .r-foot{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:12px 16px 16px;border-top:1px solid var(--rule)}
 
-/* The hall drawing (table-map.js draws the floor and the pieces; tables.js the tables) */
-.p-room{fill:var(--sheet);stroke:var(--line);stroke-width:2}
-.p-inner{fill:none;stroke:var(--rule);stroke-width:1}
-.p-stage{fill:var(--wash);stroke:var(--line);stroke-width:1.5}
-.p-dance{stroke:var(--line);stroke-width:1.2}
-.pq-a{fill:#f6eee0} .pq-b{fill:#efe4cf}
-.p-gap{fill:var(--sheet)}
-.p-door{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 4}
-.p-label,.gp-label{text-anchor:middle}
-.p-label{font:600 15px var(--f-ui);letter-spacing:.16em;fill:var(--ink-faint)}
-.p-dot{fill:var(--line);opacity:.75}
-.p-empty-title{font:400 40px var(--f-name);fill:var(--ink);text-anchor:middle}
-.p-empty-text{font:500 17px var(--f-ui);fill:var(--ink-soft);text-anchor:middle}
-.feat{outline:none;cursor:move}
-.f-hit{fill:transparent}
-.tbl{cursor:move;outline:none}
-.tbl .halo{fill:var(--gold);opacity:0;transition:opacity .2s ease}
-.tbl .disc{fill:var(--sheet);stroke:var(--line);stroke-width:2;stroke-dasharray:5 4;transition:stroke .15s ease}
-.tbl .num{font:400 34px var(--f-fig);fill:var(--ink);text-anchor:middle}
-.seat{stroke-width:1.5}
-.seat.is-free{fill:var(--sheet);stroke:var(--line)}
-.seat.is-couple{fill:var(--gold);stroke:var(--action)}
-.tbl:hover .disc,.tbl:focus-visible .disc{stroke:var(--gold)}
-.tbl:focus-visible .halo{opacity:.2}
-.tbl.is-selected .disc{stroke:var(--gold);stroke-width:3.5;stroke-dasharray:none}
-.tbl.is-selected .halo{opacity:.16}
-.feat.is-sel>rect:first-child,.feat:focus-visible>rect:first-child{stroke:var(--gold);stroke-width:3;stroke-dasharray:8 6}
-.is-moving{opacity:.85}
-.tbl.is-clash .disc,.feat.is-clash>rect:first-child{stroke:var(--declined);stroke-width:3;stroke-dasharray:6 4}
-.couple .bar-t{stroke:var(--gold);stroke-width:2.5;stroke-dasharray:none}
-.couple .names{font:400 21px var(--f-name);fill:var(--action);text-anchor:middle;letter-spacing:.02em}
-.couple .lock{font:600 11px var(--f-ui);letter-spacing:.2em;fill:var(--gold);text-anchor:middle}
+/* Who sits at the table tapped */
+.hc-head{display:flex;align-items:center;gap:12px}
+.hc-num{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;border:2px solid var(--ink);background:#fffdf8;font:400 21px/1 var(--f-fig);color:var(--ink)}
+.hc-num.is-bride{background:var(--bride-wash);border-color:var(--bride);color:var(--bride)}
+.hc-num.is-groom{background:var(--groom-wash);border-color:var(--groom);color:var(--groom)}
+.hc-num.is-both{background:linear-gradient(90deg,var(--bride-wash) 50%,var(--groom-wash) 50%)}
+.hc-num.is-us{border-color:var(--gold);background:#f8ecd2;color:var(--gold)}
+.hc-num.is-off{border-style:dashed;border-color:var(--line);color:var(--ink-faint)}
+.hc-num .icon{width:22px;height:22px}
+.hc-title{flex:1;min-width:0}
+.hc-title h3{font-size:19px;line-height:1.25}
+.hc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px;font-size:14.5px;color:var(--ink-soft)}
+.hc-meta .tb-side{margin-top:0;font-size:13px}
+.hc-close{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:var(--tint);color:var(--ink-soft);cursor:pointer}
+.hc-close .icon{width:18px;height:18px}
+@media (hover:hover){.hc-close:hover{background:var(--wash);color:var(--ink)}}
+.hc-bar{height:6px;border-radius:99px;background:var(--rule);overflow:hidden}
+.hc-bar span{display:block;height:100%;border-radius:inherit;background:var(--gold)}
+.hc-bar span.is-over{background:var(--declined)}
+.hc-names{list-style:none;margin:0;padding:0;display:grid}
+.hc-names li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.35}
+.hc-names li:last-child{border-bottom:0}
+.hc-dot{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.hc-dot.is-bride{background:var(--bride)}.hc-dot.is-groom{background:var(--groom)}.hc-dot.is-us{background:var(--gold)}
+.hc-name{min-width:0;overflow-wrap:anywhere}
+.hc-ppl{font:400 14px var(--f-fig);color:var(--ink-soft)}
+.hc-text{font-size:15px;line-height:1.5;color:var(--ink-soft)}
+.hc-foot{display:flex;flex-wrap:wrap;gap:8px}
+.hall-detail{display:grid;gap:10px;padding-bottom:16px;margin-bottom:6px;border-bottom:1px solid var(--rule)}
+/* On a phone: a card over the map, on the side away from the table, rising out of it. */
+.hall-card{position:absolute;left:10px;right:10px;z-index:5;max-height:min(64%,460px);overflow:auto;overscroll-behavior:contain;display:grid;gap:10px;padding:14px 14px 16px;border-radius:16px;background:var(--sheet);border:1px solid var(--rule);box-shadow:var(--lift);
+  opacity:0;transform:translateY(-12px) scale(.96);transform-origin:50% 0;transition:opacity .22s ease,transform .4s var(--ease)}
+.hall-card.is-above{transform-origin:50% 100%;transform:translateY(12px) scale(.96)}
+.hall-card.is-open{opacity:1;transform:none}
+/* Every table in the hall, beside the map */
+.panel{padding:16px!important;display:grid;gap:10px;align-content:start;min-width:0}
+.hl-title{font:600 13px/1.4 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.hall-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.hl-row{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 8px;border:1px solid transparent;border-radius:10px;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
+@media (hover:hover){.hl-row:hover{background:var(--tint)}}
+.hl-row.is-on{background:var(--pick);border-color:var(--gold)}
+.hl-num{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--ink);background:#fffdf8;font:400 14px/1 var(--f-fig)}
+.hl-row.is-bride .hl-num{background:var(--bride-wash);border-color:var(--bride);color:var(--bride)}
+.hl-row.is-groom .hl-num{background:var(--groom-wash);border-color:var(--groom);color:var(--groom)}
+.hl-row.is-both .hl-num{background:linear-gradient(90deg,var(--bride-wash) 50%,var(--groom-wash) 50%)}
+.hl-row.is-empty .hl-num{border-style:dashed;border-color:var(--ink-faint)}
+.hl-row.is-off{opacity:.6}.hl-row.is-off .hl-num{border-style:dotted;border-color:var(--line)}
+.hl-row[data-n="0"] .hl-num{border-color:var(--gold);background:#f8ecd2}
+.hl-num .icon{width:17px;height:17px;color:var(--gold)}
+.hl-text{display:grid;min-width:0}
+.hl-text b{font-size:15px;font-weight:600}
+.hl-text span{font-size:13.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl-count{font:400 13px var(--f-fig);color:var(--ink-soft)}
+@media (prefers-reduced-motion:no-preference){
+  .hc-names li{animation:hc-in .45s var(--ease) calc(var(--i,0)*45ms) both}
+  .hall-detail.is-fresh{animation:hc-up .4s var(--ease) both}
+}
+@keyframes hc-in{from{opacity:0;transform:translateX(-10px)}}
+@keyframes hc-up{from{opacity:0;transform:translateY(10px)}}
 
-/* What was picked on the map, or how to make it */
-.panel{padding:18px!important;display:grid;gap:12px;align-content:start;min-width:0}
-.panel h3{font-size:18px}
-.howto{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.howto li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:15.5px;line-height:1.5}
-.howto-n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--gold);font:400 13px/1 var(--f-fig);color:var(--ink)}
-.p-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.p-title{display:flex;align-items:center;gap:12px;min-width:0}
-.p-num{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);font:400 22px/1 var(--f-fig);color:var(--ink);background:var(--tint)}
-.p-num.is-long{border-radius:12px}
-.p-num .icon{color:var(--gold)}
-.p-title h3{font-size:19px;line-height:1.25}
-.p-acts{display:flex;flex-wrap:wrap;gap:8px}
-.panel .stepper{padding:8px 8px 8px 12px;border-radius:10px;background:var(--tint)}
-.panel .text-button{justify-self:start}
+/* The next guest's table, found on the hall beside Send; and the hall beside the message, as the guest sees it */
+.next-up.has-map{display:grid;grid-template-columns:minmax(0,1fr) 220px;align-items:center}
+.next-up.has-map .next-acts{grid-column:1}
+.next-map{grid-column:2;grid-row:1/span 2;margin:0;display:grid;gap:4px;justify-items:center}
+.next-map svg{width:220px;border-radius:10px;box-shadow:0 1px 2px #58452c26}
+.next-map figcaption,.pv-map figcaption{font-size:13.5px;color:var(--ink-soft);text-align:center}
+@container (max-width:520px){.next-up.has-map{grid-template-columns:minmax(0,1fr)}.next-map{grid-column:1;grid-row:auto}.next-map svg{width:min(100%,260px)}}
+.pv-grid{display:grid;gap:14px}
+.pv-grid.has-map{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media (max-width:640px){.pv-grid.has-map{grid-template-columns:minmax(0,1fr)}}
+.pv-map{margin:0;display:grid;gap:6px;justify-items:center}
+.pv-map svg{max-width:340px;border-radius:12px;box-shadow:0 1px 2px #58452c26}
+.pv-map .text-button{font-size:13.5px}
 
 /* ---------- Windows over the page ---------- */
 .modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#2b241bb8;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}

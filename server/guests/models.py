@@ -140,7 +140,8 @@ class Table(models.Model):
     is_couple = models.BooleanField(default=False)
     shape = models.CharField(max_length=5, choices=SHAPES, default='round')
     seats = models.PositiveSmallIntegerField(default=10, help_text='At the couple’s table, the two of them included.')
-    # Where it is on the room plan (900 × 1040), and a long table's turn (0 or 90).
+    # Where it was put on the hand-built room plan (900 × 1040) before the map became the hotel's own plan,
+    # where a table stands by its number. Kept, unused, so the pages before that still work.
     x = models.FloatField(null=True, blank=True)
     y = models.FloatField(null=True, blank=True)
     turn = models.PositiveSmallIntegerField(default=0)
@@ -153,7 +154,8 @@ class Table(models.Model):
 
 
 class RoomItem(models.Model):
-    """Something in the hall that is not a table: the stage and Poruwa, the dance floor, the bar or the entrance."""
+    """Something put in the hand-built room before the map became the hotel's own plan: the stage and Poruwa,
+    the dance floor, the bar or the entrance. Kept, unused, so the pages before that still work."""
 
     KINDS = [('stage', 'Stage & Poruwa'), ('dance', 'Dance floor'), ('bar', 'Bar'), ('entrance', 'Entrance')]
 
@@ -177,15 +179,14 @@ class TablePlan(models.Model):
 
     reveal_at = models.DateTimeField('tables appear on guests’ links from', default=reveal_default)
     show_mates = models.BooleanField('guests see who else is at their table', default=True)
-    # Whether the couple use a map of the hall at all (Settings on the Tables page). Off to start with:
-    # no Hall map tab, and guests never see a map, whatever show_map says.
-    map_on = models.BooleanField('the couple use a map of the hall', default=False)
-    # Off until the couple confirm the room on the page matches the hall.
-    show_map = models.BooleanField('guests see the room map', default=False)
+    # Whether guests see the map of the hall, the hotel's own plan with their table lit up: both switches
+    # on (Show guests the map of the hall, in Settings). On from the start, now that the map is the hotel's.
+    map_on = models.BooleanField('the couple use a map of the hall', default=True)
+    show_map = models.BooleanField('guests see the room map', default=True)
     seats_per_table = models.PositiveSmallIntegerField(default=10)
     # How far apart the round tables are set on the plan; their drawn size follows from it.
     table_size = models.PositiveSmallIntegerField(default=154)
-    # The hotel's floor plan to trace over, as a picture kept in the database (Vercel keeps no files).
+    # The hotel's floor plan as a picture, from when the couple traced over it. Kept, unused.
     floor_image = models.TextField(blank=True)
     floor_fade = models.FloatField(default=0.35)
     floor_version = models.PositiveIntegerField(default=0)
@@ -205,7 +206,7 @@ class TablePlan(models.Model):
 
     @property
     def guests_see_map(self):
-        """Guests see the map only while the couple use one and have said it matches the hall."""
+        """Guests see the map of the hall only while both switches are on."""
         return self.map_on and self.show_map
 
 

@@ -78,7 +78,7 @@ codes). Nobody can sign up. Live account: `naveen`.
 - **Add from Excel** — preview row by row, nothing changes until **Go ahead**; same number (or else
   same name) updates rather than duplicates. **Download Excel** exports everyone with links and replies.
 - **Where replies go** — the bride's, groom's and main WhatsApp numbers.
-- **Tables** — everyone who said yes, seated at tables, in two tabs (three with the map switched on):
+- **Tables** — everyone who said yes, seated at tables, in three tabs:
   - *Seat guests*: a seating chart, like the board at a wedding's entrance. The couple's own table, the
     two of them side by side, runs across the top; under it every table with the names at it, each drawn
     small from above with a chair per seat that fills as people sit. Each table says whose side it's for
@@ -94,23 +94,30 @@ codes). Nobody can sign up. Live account: `naveen`.
     or finds a table by its number. Names new since the last visit say whose side they're on. On a phone
     the list doesn't scroll inside the page (first six, then *Show all*), and a picked-up name brings up
     a bar at the foot of the screen with every table that has room for them as a button (with its side),
-    best fit first. Seating never puts anything on the map.
+    best fit first. Nothing is ever placed on the map: it follows the table numbers.
   - *Settings* (beside Downloads): when tables appear on guests' links, whether they see tablemates, and
-    *Use a map of the hall*, off to start with. Off: no Hall map tab, and guests, the WhatsApp message and
-    the hotel's list never show a map. Switching it off also hides it from guests; switched on again, the
-    couple are asked afresh whether it matches the hall.
+    *Show guests the map of the hall*, on from the start (both `map_on` and `show_map`). Off: guests and the
+    WhatsApp message have no map; they get their table number and the steps to find it.
   - *Send table numbers*: when tables appear on guests' links (*Change* opens Settings), the next guest
     to send at the top, then everyone grouped: moved since sent (*Send the change*), to send, can't send
     yet (no table or no number), sent.
-  - *Hall map* (only while switched on; for guests only): starts empty. The tables made on Seat guests
-    wait in a row above it, a tap each to put one on (or *Put every round table on, in rows*); the stage
-    and Poruwa, the dance floor, the bar and the entrance by buttons; drag, resize, turn, take off. The
-    map never adds, removes or changes a table or a seat: chairs and guests are changed on Seat guests
-    only. *Clear the map* takes everything off it. The hotel's floor plan (a photo or screenshot) can lie
-    behind it to trace. Guests see the map only after *Show guests the map* ("Does this map match the
-    hall?"); the hotel's list carries it from then too.
-  - *Downloads*: the list for the hotel (every table and who sits there, to print or save as PDF; also
-    Excel) and the A–Z board for the entrance. The hall map as a picture is on the Hall map tab.
+  - *Hall map*: the Centrium Ballroom from Avenra Gardens' own floor plan for 7 December (220 guests),
+    drawn by `table-map.js`: 22 numbered tables (round, oval, long and the two S-shaped ones), the curved
+    head table (the couple's own), the bar, settee back, photographers' table, dance floor, band stand and
+    the doors from the corridor. Table N on the chart is the hotel's Table N; nothing is placed or dragged.
+    Each table is coloured by whose side it is for, with a line round it that fills as seats are taken;
+    tables the hotel has that aren't on the chart are faint. Opening the tab draws the hall in (walls, then
+    the tables from the corridor doors inwards). A tap (or the list of every table beside it) shows who
+    sits there: in the panel on a computer, in a card over the map on a phone. The strip above it says
+    whether guests see it, with *Hide it from guests* / *Show guests the map*. The guest's invitation draws
+    the same hall and finds their table: the hall draws in, the room dims as a light closes in on their
+    table, which turns gold with rings spreading from it and *Your table* dropping onto it (*Show me
+    again* replays it; less motion shows the end at once). The Send tab shows the next guest's table on
+    the hall, and *See the message first* shows the message beside the hall as that guest will see it.
+    The old hand-built room (Table.x/y, RoomItem, the floor picture) is kept in the database, unused.
+  - *Downloads*: the list for the hotel (the hall with whose side each table is for, then every table and
+    who sits there, to print or save as PDF; also Excel) and the A–Z board for the entrance. The hall map
+    as a picture is on the Hall map tab.
   - Every change saves at once as the whole plan with a version number; if the other phone saved first,
     the change is turned back and the page reloads ("That change wasn't saved…"). The page checks for
     new replies and the other phone's changes every 15 s. A guest who changes to "can't come" (or whose

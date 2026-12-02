@@ -1,24 +1,25 @@
 // The Tables page (couple/tables.html), in tabs: seating everyone who said yes, sending each guest their
-// table number on the wedding morning, and a map of the hall. The map is off until the couple switch it on
-// in Settings; it then starts empty, and guests only see it once the couple say it matches the hall.
+// table number on the wedding morning, and the map of the hall: the Centrium Ballroom as Avenra Gardens set
+// it, every table under its own number, showing whose side it is for, how full it is, and who sits there.
+// Guests see the same hall on their invitation with their own table lit up, while Settings says they do.
 //
 // Seating is a seating chart, like the board at a wedding's entrance: every table, with the names at it and
-// whose side it's for. Tap a name, then a table (with a mouse, a name can be dragged too). Where a table
-// stands in the hall plays no part in seating, and seating puts nothing on the map: a table goes on the map
-// only when the couple put it there, so nobody has to make sense of a made-up room to give a guest a seat.
+// whose side it's for. Tap a name, then a table (with a mouse, a name can be dragged too). Nobody places
+// anything on the map: Table 5 on the chart is the hotel's Table 5, and the couple's own table is the hotel's
+// head table, so the map follows the seating by itself.
 //
 // The plan lives here while the page is open: every change shows at once and is then sent to the server
 // as the whole plan (persist). Each save carries the version it was made on; if the other phone saved
 // first, the server turns it back and this page loads the newer plan instead, so nobody's change is
 // quietly undone. Every 15 seconds the page asks whether anything changed (new replies, the other phone),
-// and pauses while something is being dragged. The hall is drawn by /table-map.js, the same drawing a
-// guest's invitation uses for their map.
+// and pauses while a name is being dragged. The hall is drawn by /table-map.js, the same drawing a guest's
+// invitation uses for their map.
 (() => {
 'use strict';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const M=window.TableMap,root=$('#tp'),bootEl=$('#tables-boot');
 if(!M||!root||!bootEl)return;
-const {esc,clamp,WALL,ROOM,FEAT,longGeo,boxAt,featBox}=M;
+const {esc,clamp}=M;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const smooth=()=>reduce.matches?'auto':'smooth';
 const plural=(n,one,many)=>`${n} ${n===1?one:many}`;
@@ -37,12 +38,12 @@ const ui={view:VIEWS.includes(boot.view)?boot.view:'seat',
   picked:null,dragId:null,editing:null,confirm:null,setup:false,pending:null,side:'',q:'',reset:null,showAll:false,
   // Sending
   sendSide:'',
-  // The hall map
-  selected:null,selFeat:null,clearing:false,mapAsk:false,bg:null,bgSample:false,floorV:0,
-  undo:null,refocus:null,s:154,per:10,hidden:new Set(),keyboard:false};
+  // The hall map: the table tapped (by its number, 0 for the couple's), whether the hall is drawn in, and
+  // which guest's table the Send tab last showed on its map.
+  hallPick:null,hallIntro:false,nextShown:null,
+  undo:null,s:154,per:10,hidden:new Set(),keyboard:false};
 const guest=id=>G.find(g=>g.id===id);
 const tableOf=id=>T.find(t=>t.id===id);
-const featOf=id=>R.find(f=>f.id===id);
 const guestTables=()=>T.filter(t=>!t.couple).sort((a,b)=>a.n-b.n);
 const roundTables=()=>guestTables().filter(t=>t.shape==='round');
 const coming=()=>G;
@@ -57,7 +58,6 @@ const people=list=>list.reduce((a,g)=>a+g.people,0);
 const nextNumber=()=>{const taken=new Set(guestTables().map(t=>t.n));let n=1;while(taken.has(n))n++;return n;};
 // A new piece's name: short, unique, and safe in an address.
 const newKey=p=>p+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
-const geo=()=>M.geo(ui.s);
 // "12" or "table 12" in the search box finds that table; anything else is looked for in the names.
 const tableQuery=()=>{const m=ui.q.match(/^(?:table\s*)?(\d{1,3})$/);return m?+m[1]:null;};
 const matches=g=>!ui.q||(tableQuery()==null&&(g.name.toLowerCase().includes(ui.q)||(g.si||'').toLowerCase().includes(ui.q)));
@@ -87,18 +87,9 @@ function load(st){
   R=st.items.map(f=>({id:f.key,kind:f.kind,x:f.x,y:f.y,k:f.k||1,rot:f.rot||0}));
   G=st.guests.map(g=>({...g,isNew:!g.table&&NEW_SINCE!==null&&!!g.repliedAt&&Date.parse(g.repliedAt)>NEW_SINCE}));
   S=st.settings;WAITING=st.waiting;NOTES=st.notes;
-  if(ui.selected&&!tableOf(ui.selected))ui.selected=null;
-  if(ui.selFeat&&!featOf(ui.selFeat))ui.selFeat=null;
   if(ui.picked!=null&&!guest(ui.picked))ui.picked=null;
   if(ui.editing&&!tableOf(ui.editing))ui.editing=null;
   if(ui.confirm&&!tableOf(ui.confirm))ui.confirm=null;
-  floorPicture();fitView();
-}
-// The Hall map tab is only there while the map is switched on in Settings (here, or on the other phone).
-function fitView(){
-  if(ui.view!=='hall'||S.mapOn)return;
-  ui.view='seat';ui.selected=null;ui.selFeat=null;ui.clearing=false;ui.mapAsk=false;
-  history.replaceState(null,'',location.pathname.replace(/(send|hall)\/$/,''));
 }
 // What the plan says, in one line, to tell whether the server's copy differs from this one.
 const sigOf=(tables,items,seats,size)=>JSON.stringify([size,tables.map(t=>[t.id,t.n,t.seats,t.shape,t.x,t.y,t.rot,t.couple]).sort(),
@@ -147,7 +138,7 @@ async function flush(){
       return;
     }
     version=st.version;
-    if(!dirty&&gen===mine&&!drag&&!building){
+    if(!dirty&&gen===mine&&!drag){
       if(serverSig(st)!==localSig()){load(st);renderAll();}else{stamp=st.stamp;S=st.settings;WAITING=st.waiting;NOTES=st.notes;}
     }else stamp='';
     showSave('saved');
@@ -164,11 +155,11 @@ async function flush(){
 async function saveSettings(change){
   const was={...S};
   Object.assign(S,change);if(change.mapOn===false)S.map=false;
-  fitView();renderAll();refreshSettings();
+  renderAll();refreshSettings();
   try{
     const answer=await call(URLS.settings,change);
     if(!answer.ok)throw new Error(answer.status);
-    const st=await answer.json();S=st.settings;fitView();renderAll();refreshSettings();
+    const st=await answer.json();S=st.settings;renderAll();refreshSettings();
     return true;
   }catch(error){
     // Not saved: the page goes back to what is saved.
@@ -181,13 +172,13 @@ addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.retur
 
 /* ---------- Keeping up with the other phone and with replies ---------- */
 async function poll(){
-  if(document.hidden||saving||dirty||drag||building||signedOut)return;
+  if(document.hidden||saving||dirty||drag||signedOut)return;
   const mine=gen,was=version;
   try{
     const answer=await fetch(`${URLS.state}?stamp=${encodeURIComponent(stamp)}`,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
     if(answer.redirected||!(answer.headers.get('Content-Type')||'').includes('json')){signedOut=true;signedOutNow();return;}
     const st=await answer.json();
-    if(st.same||gen!==mine||saving||dirty||drag||building||st.version<version)return;
+    if(st.same||gen!==mine||saving||dirty||drag||st.version<version)return;
     const theirs=st.version!==was;
     load(st);if(theirs)ui.undo=null;renderAll();
     if(theirs)toast('The plan was just changed on another phone. You’re seeing the latest.',false);
@@ -195,96 +186,6 @@ async function poll(){
 }
 setInterval(poll,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
-
-/* ---------- The hotel's floor plan, fetched once and kept as a picture on this device ---------- */
-async function floorPicture(){
-  const want=S.floor||0;
-  if(want===ui.floorV)return;
-  if(!want){if(!ui.bgSample){ui.bg=null;}ui.floorV=0;return;}
-  try{
-    const answer=await fetch(`${URLS.floor}?v=${want}`,{credentials:'same-origin'});
-    if(!answer.ok||!(answer.headers.get('Content-Type')||'').startsWith('image/'))return;
-    const blob=await answer.blob();
-    if(ui.bg&&ui.bg.startsWith('blob:'))URL.revokeObjectURL(ui.bg);
-    ui.bg=URL.createObjectURL(blob);ui.bgSample=false;ui.floorV=want;renderPlan();
-  }catch(error){}
-}
-
-/* ---------- The hall: where each table stands, for the map guests may see. A table is on the map only once
-   the couple put it there (x is empty until then): adding tables to seat guests puts nothing on the map, and
-   seating never looks at it. ---------- */
-// Where each piece usually goes: the stage and Poruwa at the head of the hall, your own table just in
-// front of it, the dance floor below that, the entrance on the far wall.
-const PREFER={stage:[[450,71,0]],dance:[[450,345,0]],bar:[[836,560,90],[64,560,90]],entrance:[[450,998,0],[42,520,90],[858,520,270],[450,42,180]]};
-const grow=(b,m)=>({x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m});
-const overlap=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
-function tableBox(t){
-  if(t.couple)return {x0:t.x-152,y0:t.y-56,x1:t.x+152,y1:t.y+52};
-  if(t.shape==='long'){const L=longGeo(t,used(t));return boxAt(t.x,t.y,L.w+(t.rot?40:10),L.h+(t.rot?10:40));}
-  return boxAt(t.x,t.y,ui.s,ui.s);
-}
-// Everything a round table must keep clear of when tables are set out: the hall's features, your table and long tables.
-const fixedBoxes=()=>[...R.map(featBox),...T.filter(t=>(t.couple||t.shape==='long')&&t.x!=null).map(tableBox)].map(b=>grow(b,10));
-function cells(s,boxes){
-  const W=ROOM.x1-ROOM.x0,H=ROOM.y1-ROOM.y0,cols=Math.floor(W/s),rows=Math.floor(H/s),x0=ROOM.x0+(W-cols*s)/2,y0=ROOM.y0+(H-rows*s)/2,out=[];
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    const x=x0+c*s+s/2,y=y0+r*s+s/2;
-    if(!boxes.some(o=>overlap(boxAt(x,y,s,s),o)))out.push([Math.round(x),Math.round(y)]);
-  }
-  return out;
-}
-// Round tables in rows, front to back, as large as the hall allows around everything else.
-function arrangeRound(){
-  const list=roundTables();if(!list.length)return true;
-  const boxes=fixedBoxes();
-  for(let s=190;s>=50;s-=2){const c=cells(s,boxes);if(c.length>=list.length){ui.s=s;list.forEach((t,i)=>{[t.x,t.y]=c[i];});return true;}}
-  return false;
-}
-// One new round table into the first free spot, at the size the others are.
-function placeRound(t){
-  const c=cells(ui.s,[...fixedBoxes(),...roundTables().filter(x=>x!==t&&x.x!=null).map(tableBox)]);
-  if(!c.length)return false;
-  [t.x,t.y]=c[0];return true;
-}
-// Anything else into its usual place if that's free, otherwise the first free place.
-function placeFree(obj,boxOf,prefer){
-  const others=[...R.filter(f=>f!==obj).map(featBox),...T.filter(t=>t!==obj&&t.x!=null).map(tableBox)].map(b=>grow(b,8));
-  const wallOk=b=>obj.kind==='entrance'||(b.x0>=WALL.x0+4&&b.y0>=WALL.y0+4&&b.x1<=WALL.x1-4&&b.y1<=WALL.y1-4);
-  const fits=(x,y,rot)=>{obj.x=x;obj.y=y;if(rot!=null&&obj.kind)obj.rot=rot;const b=boxOf(obj);return wallOk(b)&&!others.some(o=>overlap(b,o));};
-  for(const [x,y,rot] of prefer||[])if(fits(x,y,rot))return true;
-  if(obj.kind==='entrance'){obj.x=450;obj.y=998;obj.rot=0;return false;}
-  for(let y=ROOM.y0+30;y<=ROOM.y1-30;y+=20)for(let x=ROOM.x0+30;x<=ROOM.x1-30;x+=20)if(fits(x,y))return true;
-  obj.x=450;obj.y=520;return false;
-}
-// The entrance sits on the nearest wall and opens into the hall.
-function snapEntrance(f){
-  const d=[ROOM.y1-f.y,f.x-ROOM.x0,f.y-ROOM.y0,ROOM.x1-f.x],k=d.indexOf(Math.min(...d));
-  f.rot=k*90;
-  if(k===0){f.y=WALL.y1-26;f.x=clamp(f.x,WALL.x0+72,WALL.x1-72);}
-  else if(k===1){f.x=WALL.x0+26;f.y=clamp(f.y,WALL.y0+72,WALL.y1-72);}
-  else if(k===2){f.y=WALL.y0+26;f.x=clamp(f.x,WALL.x0+72,WALL.x1-72);}
-  else{f.x=WALL.x1-26;f.y=clamp(f.y,WALL.y0+72,WALL.y1-72);}
-}
-// Which pieces sit on top of each other, by their drawn shapes (round tables as circles).
-function shapeBox(o){
-  // The entrance counts its doorway and its name, which have to stay clear of tables.
-  if(o.kind){const turned=o.rot%180!==0;if(o.kind==='entrance')return featBox(o);const d=FEAT[o.kind],k=o.k||1;return boxAt(o.x,o.y,(turned?d.h:d.w)*k,(turned?d.w:d.h)*k);}
-  if(o.couple)return {x0:o.x-130,y0:o.y-44,x1:o.x+130,y1:o.y+22};
-  if(o.shape==='long'){const L=longGeo(o,used(o));return boxAt(o.x,o.y,L.w+(o.rot?36:0),L.h+(o.rot?0:36));}
-  const m=geo(),r=m.ring+m.dot;return boxAt(o.x,o.y,2*r,2*r);
-}
-function touching(a,b){
-  const m=geo(),r=m.ring+m.dot,ca=a.shape==='round'&&!a.couple,cb=b.shape==='round'&&!b.couple;
-  if(ca&&cb)return Math.hypot(a.x-b.x,a.y-b.y)<2*r-2;
-  if(ca||cb){const c=ca?a:b,box=shapeBox(ca?b:a);return Math.hypot(c.x-clamp(c.x,box.x0,box.x1),c.y-clamp(c.y,box.y0,box.y1))<r-2;}
-  return overlap(shapeBox(a),shapeBox(b));
-}
-function clashes(){
-  const all=[...R,...T].filter(o=>o.x!=null),ids=new Set();
-  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)if(touching(all[i],all[j])){ids.add(all[i].id);ids.add(all[j].id);}
-  return ids;
-}
-let CLASH=new Set();
 
 /* Seat everyone: the bride's side first, then the groom's, then anyone with no side set; within each, the
    biggest parties first. A party joins a table its own side has started if it fits (snuggest fit first),
@@ -317,10 +218,8 @@ function snapshot(){ui.undo={guests:G.map(g=>[g.id,g.table]),tables:T.map(t=>({.
 function undo(){
   const u=ui.undo;if(!u)return;ui.undo=null;
   T=u.tables;R=u.feats;ui.s=u.s;ui.per=u.per;const m=new Map(u.guests);G.forEach(g=>{if(m.has(g.id))g.table=m.get(g.id);});
-  if(ui.selected&&!tableOf(ui.selected))ui.selected=null;
-  if(ui.selFeat&&!featOf(ui.selFeat))ui.selFeat=null;
   if(ui.editing&&!tableOf(ui.editing))ui.editing=null;
-  ui.pending=null;ui.confirm=null;ui.clearing=false;ui.picked=null;
+  ui.pending=null;ui.confirm=null;ui.picked=null;
   renderAll();persist();toast('Put back as it was.',false);
 }
 
@@ -591,126 +490,122 @@ function renderNotes(){
   $('#notes').innerHTML=parts.join('');
 }
 
-/* ---------- The hall map ---------- */
-// A made-up hotel plan, drawn the way banquet teams send them, to try the tracing with. It is not the hall.
-function samplePlan(){
-  const ink='#3d5b78',t=[];
-  const spots=[[300,170],[430,170],[560,170],[690,170],[300,310],[690,310],[230,450],[690,450],[230,590],[690,590],[300,730],[430,730],[560,730],[690,730],[300,870],[430,870],[560,870],[690,870]];
-  spots.forEach(([x,y],i)=>{let chairs='';for(let k=0;k<10;k++){const a=k*Math.PI/5;chairs+=`<rect x="${(x+Math.cos(a)*50-6).toFixed(1)}" y="${(y+Math.sin(a)*50-6).toFixed(1)}" width="12" height="12" fill="none" stroke="${ink}" stroke-width="1.5"/>`;}
-    t.push(`<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="${ink}" stroke-width="2.5"/>${chairs}<text x="${x}" y="${y+7}" font-size="20" text-anchor="middle" fill="${ink}" font-family="Arial,sans-serif">T${i+1}</text>`);});
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1040"><rect width="900" height="1040" fill="#f3f6f9"/><rect x="20" y="20" width="860" height="1000" fill="none" stroke="${ink}" stroke-width="8"/>
-    <rect x="28" y="380" width="96" height="280" fill="#dfe7ef" stroke="${ink}" stroke-width="2"/><text x="76" y="520" font-size="24" fill="${ink}" font-family="Arial,sans-serif" text-anchor="middle" transform="rotate(-90 76 520)">STAGE</text>
-    <rect x="360" y="400" width="200" height="240" fill="none" stroke="${ink}" stroke-width="2" stroke-dasharray="10 6"/><text x="460" y="528" font-size="20" fill="${ink}" font-family="Arial,sans-serif" text-anchor="middle">DANCE FLOOR</text>
-    <rect x="250" y="34" width="420" height="44" fill="#dfe7ef" stroke="${ink}" stroke-width="2"/><text x="460" y="63" font-size="20" fill="${ink}" font-family="Arial,sans-serif" text-anchor="middle">BUFFET</text>
-    ${[[190,300],[600,300],[190,740],[600,740]].map(([x,y])=>`<rect x="${x}" y="${y}" width="26" height="26" fill="${ink}"/>`).join('')}
-    <rect x="872" y="470" width="16" height="100" fill="#f3f6f9"/><path d="M880 470a50 50 0 0 0-50 50M880 570a50 50 0 0 1-50-50" fill="none" stroke="${ink}" stroke-width="2"/><text x="800" y="526" font-size="18" fill="${ink}" font-family="Arial,sans-serif" text-anchor="end">ENTRANCE</text>
-    ${t.join('')}<text x="460" y="1006" font-size="17" fill="${ink}" font-family="Arial,sans-serif" text-anchor="middle">SAMPLE BANQUET LAYOUT · MADE UP FOR TRYING THIS · NOT THE CENTRIUM BALLROOM</text></svg>`;
-  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+/* ---------- The hall map: the Centrium Ballroom as Avenra Gardens set it (table-map.js draws it) ---------- */
+// Each table in the hall is the table with the same number on the seating chart, and the hotel's head table
+// is the couple's own. A number the hotel has that isn't on the chart is shown faintly; a table on the chart
+// that the hotel's plan doesn't have can't be shown on it, and its guests get their number without a map.
+const HALL=new Set(M.NUMBERS);
+const hallTable=n=>n===0?T.find(t=>t.couple)||null:guestTables().find(t=>t.n===n)||null;
+const onHall=t=>!!t&&(t.couple||HALL.has(t.n));
+const mapNumber=t=>t.couple?0:t.n;
+const offHall=()=>guestTables().filter(t=>!HALL.has(t.n));
+const byName=(a,b)=>a.name.localeCompare(b.name);
+// How full a table is, 0 to 100: the line round it on the map fills as far. The couple's own two always
+// fill their table, so with no other seats it is full.
+const fillOf=t=>{const c=cap(t),u=used(t);return c?Math.round(Math.min(1,u/c)*100):t.couple?100:0;};
+// What the map shows of one table, by its number.
+function hallState(n){
+  const t=hallTable(n);
+  if(!t)return {state:'off',aria:`${n?`Table ${n}`:'Your table'}: not on your seating chart`};
+  const u=used(t),c=cap(t),side=t.couple?'':sideOf(t);
+  return {side:side==='none'?'':side,p:fillOf(t),state:!t.couple&&!u?'empty':'',over:u>c,
+    aria:t.couple?`Your table: Naveen and Dulanjani${u?`, and ${u} more`:''}`:`Table ${n}: ${u} of ${c} seats taken${side&&side!=='none'?`, ${SIDE_WORDS[side]}`:''}`};
 }
-// On the map a table is only where it stands and its number: who sits there is the chart's business.
-function tableSVG(t){
-  const c=cap(t),tab=` tabindex="0" role="button"`,cls=`${ui.selected===t.id?' is-selected':''}${CLASH.has(t.id)?' is-clash':''}`;
-  if(t.couple){
-    const seats=[];
-    for(let k=0;k<c;k++){const x=(k%2?1:-1)*(56+Math.floor(k/2)*36);seats.push(`<circle class="seat is-free" cx="${x}" cy="-34" r="8"/>`);}
-    return `<g class="tbl couple${cls}" data-table="${esc(t.id)}" transform="translate(${t.x} ${t.y})"${tab} aria-label="Your table, Naveen and Dulanjani${c?`, with ${plural(c,'seat','seats')} for family`:''}">
-      <rect class="halo" x="-152" y="-58" width="304" height="110" rx="32"/>
-      <circle class="seat is-couple" cx="-17" cy="-34" r="9"/><circle class="seat is-couple" cx="17" cy="-34" r="9"/>${seats.join('')}
-      <rect class="disc bar-t" x="-130" y="-20" width="260" height="42" rx="21"/>
-      <text class="names" y="8">Naveen &amp; Dulanjani</text><text class="lock" y="45">ALWAYS TOGETHER</text></g>`;
-  }
-  const aria=` aria-label="${t.shape==='long'?'Long table':'Table'} ${t.n}"`;
-  if(t.shape==='long'){
-    const L=longGeo(t,used(t)),seats=[];
-    for(let k=0;k<L.total;k++){
-      const top=k<L.per,i=top?k:k-L.per,along=-L.len/2+19+24*i,across=(top?-1:1)*(L.dep/2+11);
-      const [x,y]=t.rot?[across,along]:[along,across];
-      seats.push(`<circle class="seat is-free" cx="${x}" cy="${y}" r="7"/>`);
-    }
-    return `<g class="tbl long${cls}" data-table="${esc(t.id)}" transform="translate(${t.x} ${t.y})"${tab}${aria}><rect class="halo" x="${-L.w/2-26}" y="${-L.h/2-26}" width="${L.w+52}" height="${L.h+52}" rx="20"/>${seats.join('')}<rect class="disc" x="${-L.w/2}" y="${-L.h/2}" width="${L.w}" height="${L.h}" rx="8"/><text class="num" y="7" style="font-size:20px">${t.n}</text></g>`;
-  }
-  const m=geo(),seats=[];
-  for(let k=0;k<c;k++){const a=-Math.PI/2+k*2*Math.PI/c;
-    seats.push(`<circle class="seat is-free" cx="${(Math.cos(a)*m.ring).toFixed(1)}" cy="${(Math.sin(a)*m.ring).toFixed(1)}" r="${m.dot.toFixed(1)}"/>`);}
-  return `<g class="tbl${cls}" data-table="${esc(t.id)}" transform="translate(${t.x} ${t.y})"${tab}${aria}>
-    <circle class="halo" r="${(m.ring+m.dot+10).toFixed(1)}"/>${seats.join('')}<circle class="disc" r="${m.r.toFixed(1)}"/><text class="num" y="${(m.num*0.36).toFixed(1)}" style="font-size:${m.num.toFixed(1)}px">${t.n}</text></g>`;
+// The same, remembering how full each table was when last drawn, so a table that changes fills (or empties)
+// its line from where it was, with a little bounce.
+const lastFill=new Map();
+function hallInfo(n){
+  const i=hallState(n),was=lastFill.get(n);
+  if(i.p!=null){lastFill.set(n,i.p);if(was!=null&&was!==i.p){i.from=was;i.changed=true;}}
+  else lastFill.delete(n);
+  return i;
 }
-function emptySVG(){
-  if(R.length||T.some(t=>t.x!=null))return '';
-  return `<text class="p-empty-title" x="450" y="490">An empty hall</text><text class="p-empty-text" x="450" y="532">Put your tables on it, and add the stage and the entrance, with the buttons above.</text>`;
-}
+let introTimer=null;
 function renderPlan(){
+  if(ui.view!=='hall')return;
   const svg=$('#floor');
-  $('.plan-wrap').classList.toggle('is-dense',guestTables().length>24);
-  CLASH=clashes();
-  svg.innerHTML=M.roomSVG('plan',{building:true,bg:ui.bg,fade:S.fade||0.35})
-    +R.map(f=>M.featureSVG(f,{pid:'plan',building:true,selected:ui.selFeat===f.id,clash:CLASH.has(f.id)})).join('')
-    +T.filter(t=>t.x!=null).map(tableSVG).join('')+emptySVG();
-  // The tables made on Seat guests that aren't on the map yet: a tap puts one on, nothing goes on by itself.
-  const off=T.filter(t=>t.x==null).sort((a,b)=>(b.couple?1:0)-(a.couple?1:0)||a.n-b.n);
-  $('#build-tables').innerHTML=!T.length
-    ?`<p class="build-title">Your tables</p><p class="help">They appear here once you set out your tables on Seat guests.</p>`
-    :off.length
-      ?`<p class="build-title">Put your tables on the map</p><div class="tray" role="group" aria-label="Tables not on the map yet">${off.map(t=>`<button type="button" class="tray-t${t.couple?' is-couple':''}" data-act="place" data-table="${esc(t.id)}" aria-label="Put ${esc(nameOf(t))} on the map">${t.couple?`${icon('i-rings')}<span>Your table</span>`:t.n}</button>`).join('')}</div><p class="help">Tap one to put it on the map, then drag it to where it stands.</p>`
-      :`<p class="build-title">Your tables</p><p class="help tray-done">${icon('i-check')}<span>Every table is on the map.</span></p>`;
-  const c=$('#clear-confirm');
-  if(ui.clearing){c.innerHTML=`<p>Clear the map? Everything comes off it: the stage, dance floor, bar, entrance and every table. Who sits where doesn’t change. Undo brings it back.</p><div><button type="button" class="button is-danger is-small" data-act="clear-yes">Clear the map</button><button type="button" class="button is-quiet is-small" data-act="clear-no">Keep it</button></div>`;c.hidden=false;}
-  else c.hidden=true;
-  const hint=$('#r-hint'),placed=R.length||T.some(t=>t.x!=null);
-  hint.textContent=CLASH.size?'Some pieces are on top of each other, shown in red. Drag them apart, or press Put every round table on, in rows.'
-    :placed?'Drag anything to where it stands in the hall. Tap it to turn it, or take it off.':'The map is empty. Put your tables on it, and add the stage and the entrance.';
-  hint.classList.toggle('is-clash',CLASH.size>0);
-  // Whether guests see this map: hidden until the couple say it matches the hall.
+  if(ui.hallPick!=null&&ui.hallPick!==0&&!HALL.has(ui.hallPick))ui.hallPick=null;
+  svg.innerHTML=M.hall({pid:'plan',info:hallInfo,picked:ui.hallPick});
+  svg.classList.toggle('has-pick',ui.hallPick!=null);
+  // Opened: the walls draw themselves, then the hall, then the tables from the corridor doors inwards, each
+  // line filling as far as its table is full.
+  if(ui.hallIntro){
+    ui.hallIntro=false;clearTimeout(introTimer);
+    if(!reduce.matches){
+      svg.classList.remove('is-playing');svg.classList.add('is-armed');void svg.getBoundingClientRect();svg.classList.add('is-playing');
+      introTimer=setTimeout(()=>svg.classList.remove('is-armed','is-playing'),3400);
+    }
+  }
+  renderMapStrip();renderHallKey();renderPanel();renderHallCard();
+}
+// Whether guests see this map on their invitation.
+function renderMapStrip(){
   const ms=$('#map-strip');ms.className='map-strip '+(S.map?'is-on':'is-off');
   ms.innerHTML=S.map
-    ?`${icon('i-eye')}<p><b>Guests see this map</b>, with their own table in gold.</p><button type="button" class="button is-quiet is-small" data-act="map-off">Hide it from guests</button>`
-    :ui.mapAsk
-      ?`${icon('i-eye-off')}<p><b>Does this map match the hall?</b> Check it against the hotel’s plan, or against the hall once it’s set up.</p><span class="strip-acts"><button type="button" class="button is-small" data-act="map-yes">Yes, show guests</button><button type="button" class="button is-quiet is-small" data-act="map-no">Not yet</button></span>`
-      :`${icon('i-eye-off')}<p><b>Guests don’t see this map.</b> They get their table number, and the number stands and the hotel staff show them the way.</p><button type="button" class="button is-quiet is-small" data-act="map-on">Show guests the map</button>`;
-  // The hotel's own plan, to trace over.
-  $('#build-bg').innerHTML=ui.bg
-    ?`<p class="build-title">The hotel’s floor plan</p><div class="build-bg-row"><span>${ui.bgSample?'A made-up sample plan is behind the hall, only on this screen.':'It’s behind the hall now. Drag your pieces on top of theirs.'}</span><button type="button" class="text-button" data-act="bg-fade" data-d="-1">Fainter</button><button type="button" class="text-button" data-act="bg-fade" data-d="1">Stronger</button><button type="button" class="text-button is-danger" data-act="bg-remove">Take it away</button></div>`
-    :`<p class="build-title">The hotel’s floor plan</p><div class="build-bg-row"><label class="button is-quiet is-small file-btn" for="bg-file" role="button" tabindex="0">${icon('i-upload')}<span>Put the hotel’s plan behind the hall</span></label><button type="button" class="text-button" data-act="bg-sample">Try it with a sample plan</button></div><p class="help">A photo or screenshot of their plan is enough. Drag your tables over theirs, and the map guests see will match the hall.</p>`;
-  if(ui.refocus&&ui.view==='hall'){const [k,id]=ui.refocus,el=svg.querySelector(k==='item'?`[data-item="${id}"]`:`[data-table="${id}"]`);el&&el.focus({preventScroll:true});ui.refocus=null;}
+    ?`${icon('i-eye')}<p><b>Guests see this map</b> on their invitation${S.revealed?'':` from ${esc(S.revealWords)}`}, with their own table lit up in gold.</p><button type="button" class="button is-quiet is-small" data-act="map-hide">Hide it from guests</button>`
+    :`${icon('i-eye-off')}<p><b>Guests don’t see this map.</b> They get their table number, and the hotel staff show them the way.</p><button type="button" class="button is-small" data-act="map-show">Show guests the map</button>`;
 }
-const BUILD_HOWTO=`<h3>Making the map</h3>
-  <ol class="howto">
-    <li><span class="howto-n">1</span><span>If the hotel has sent their floor plan, <b>put it behind the hall</b>. A photo or screenshot is fine.</span></li>
-    <li><span class="howto-n">2</span><span><b>Add</b> the stage, the dance floor and the entrance with the buttons, and drag each where it is.</span></li>
-    <li><span class="howto-n">3</span><span><b>Put your tables on</b>, one tap each, and drag each to its place. Tap anything to turn it or take it off.</span></li>
-    <li><span class="howto-n">4</span><span>When it matches the hall, press <b>Show guests the map</b>. They see it with their own table in gold.</span></li>
-  </ol>
-  <p class="help">Nothing here changes who sits where. Undo puts back the last change.</p>`;
-// On the map, a table is only where it stands: its chairs and who sits there are changed on Seat guests.
-function tablePanel(t){
-  const long=t.shape==='long',c=cap(t),u=used(t),side=t.couple?'':sideOf(t);
-  let h=`<div class="p-head"><div class="p-title"><span class="p-num${long?' is-long':''}">${t.couple?icon('i-rings'):t.n}</span><div><h3>${esc(NameOf(t))}</h3><p class="help">${t.couple?'Naveen &amp; Dulanjani, always together':`${u} of ${c} seats taken${side?` · ${SIDE_WORDS[side]}`:''}`}</p></div></div><button type="button" class="button is-quiet is-small" data-act="close">Done</button></div>`;
-  h+=`<p class="help">Drag it to where it stands in the hall.${long?' Turn it to run the other way.':''} Its chairs and guests are changed on Seat guests.</p>`;
-  if(long)h+=`<div class="p-acts"><button type="button" class="button is-quiet is-small" data-act="turn">${icon('i-turn')}<span>Turn it</span></button></div>`;
-  h+=`<button type="button" class="text-button" data-act="unplace">${icon('i-x')}Take ${esc(nameOf(t))} off the map</button>`;
-  return h;
+// Above the map: what its colours mean, and any table of theirs the hotel's plan doesn't have.
+function renderHallKey(){
+  const off=offHall(),missing=M.NUMBERS.filter(n=>!hallTable(n));
+  let h=`<ul class="hk-list" aria-label="What the map shows"><li><span class="hk-sw is-bride"></span>Bride’s side</li><li><span class="hk-sw is-groom"></span>Groom’s side</li><li><span class="hk-sw is-both"></span>Both sides</li><li><span class="hk-sw is-empty"></span>Nobody yet</li>${missing.length?'<li><span class="hk-sw is-off"></span>Not on your chart</li>':''}<li><span class="hk-ring"></span>Fills as seats are taken</li></ul>`;
+  if(off.length)h+=`<p class="st-warn">${tablesSaid(off.map(t=>t.n))} ${off.length===1?'isn’t':'aren’t'} on the hotel’s plan, so ${off.length===1?'it isn’t':'they aren’t'} on this map. Guests there get their table number without a map.</p>`;
+  $('#hall-key').innerHTML=h;
 }
-function featPanel(f){
-  const d=FEAT[f.kind];
-  let h=`<div class="p-head"><div class="p-title"><span class="p-num">${icon(d.icon.replace('#',''))}</span><div><h3>${d.name}</h3><p class="help">${f.kind==='entrance'?'Guests’ dotted line starts here':'Part of the hall'}</p></div></div><button type="button" class="button is-quiet is-small" data-act="close">Done</button></div>`;
-  if(f.kind==='entrance')h+=`<p class="help">Drag it to any wall. It turns to face into the hall by itself.</p>`;
-  if(d.sizes)h+=`<div class="stepper"><span>Size</span><span class="ctrl"><button type="button" data-act="feat-size" data-d="-1" aria-label="Smaller">${icon('i-minus')}</button><output aria-live="polite">${Math.round((f.k||1)*100)}%</output><button type="button" data-act="feat-size" data-d="1" aria-label="Bigger">${icon('i-plus')}</button></span></div>`;
-  if(d.turn)h+=`<div class="p-acts"><button type="button" class="button is-quiet is-small" data-act="turn">${icon('i-turn')}<span>Turn it</span></button></div>`;
-  h+=`<button type="button" class="text-button is-danger" data-act="feat-remove">${icon('i-trash')}Remove the ${d.name.toLowerCase()}</button>`;
-  return h;
+// Who sits at one table: its name, whose side, how full, and every invitation at it.
+function hallDetails(n){
+  const t=hallTable(n),title=n===0?'Naveen &amp; Dulanjani':`Table ${n}`,close=`<button type="button" class="hc-close" data-act="hall-close" aria-label="Close">${icon('i-x')}</button>`;
+  const badge=(cls,inner)=>`<span class="hc-num${cls}">${inner}</span>`;
+  if(!t)return `<div class="hc-head">${badge(' is-off',n||icon('i-rings'))}<div class="hc-title"><h3>${title}</h3><p class="hc-meta">Not on your seating chart</p></div>${close}</div>
+    <p class="hc-text">The hotel has set ${n?`a Table ${n}`:'your head table'} in the hall, but ${n?'it isn’t':'your own table isn’t'} on your seating chart, so nobody sits there.</p>
+    <div class="hc-foot"><button type="button" class="button is-quiet is-small" data-act="hall-setup">Change how many tables</button></div>`;
+  const here=at(t).sort(byName),u=used(t),c=cap(t),side=t.couple?'':sideOf(t);
+  const row=(i,dot,name,ppl)=>`<li style="--i:${i}"><span class="hc-dot is-${dot}"></span><span class="hc-name">${name}</span><span class="hc-ppl" aria-label="${ppl} ${ppl===1?'person':'people'}">${ppl}</span></li>`;
+  const rows=(t.couple?[row(0,'us','Naveen &amp; Dulanjani',2)]:[]).concat(here.map((g,i)=>row(i+(t.couple?1:0),g.side==='bride'||g.side==='groom'?g.side:'none',esc(g.name),g.people)));
+  const meta=t.couple?(c?`${u+2} of ${t.seats} seats taken`:'Just the two of you'):`${u} of ${plural(c,'seat','seats')} taken`;
+  return `<div class="hc-head">${badge(t.couple?' is-us':side&&side!=='none'?` is-${side}`:'',t.couple?icon('i-rings'):n)}<div class="hc-title"><h3>${title}</h3><p class="hc-meta">${side&&side!=='none'?`<span class="tb-side is-${side}">${SIDE_WORDS[side]}</span>`:''}<span>${meta}</span></p></div>${close}</div>
+    <div class="hc-bar" aria-hidden="true"><span style="width:${Math.min(100,c?u/c*100:100)}%"${u>c?' class="is-over"':''}></span></div>
+    ${u>c?`<p class="st-warn">${plural(u-c,'person','people')} more than chairs.</p>`:''}
+    ${rows.length?`<ul class="hc-names" aria-label="At ${t.couple?'your table':`Table ${n}`}">${rows.join('')}</ul>`:'<p class="hc-text">Nobody sits here yet.</p>'}
+    <div class="hc-foot"><button type="button" class="button is-quiet is-small" data-act="hall-seat" data-n="${n}">${icon('i-person')}<span>${here.length?'Change who sits here':'Seat someone here'}</span></button></div>`;
 }
+// Beside the map (below it on a phone): the table tapped, then every table in the hall with who sits there.
+let detailShown=null;
 function renderPanel(){
-  const t=ui.selected?tableOf(ui.selected):null,f=ui.selFeat?featOf(ui.selFeat):null;
-  $('#panel').innerHTML=f?featPanel(f):t?tablePanel(t):BUILD_HOWTO;
+  const n=ui.hallPick,wide=!PHONE.matches,fresh=n!==detailShown;detailShown=n;
+  const rows=[0,...M.NUMBERS].map(k=>{
+    const t=hallTable(k),side=t&&!t.couple?sideOf(t):'';
+    const names=t?[...(t.couple?['Naveen & Dulanjani']:[]),...at(t).sort(byName).map(g=>g.name)]:[];
+    const count=!t?'':t.couple?`${used(t)+2}`:`${used(t)}/${cap(t)}`;
+    return `<li><button type="button" class="hl-row${side&&side!=='none'?` is-${side}`:''}${!t?' is-off':''}${t&&!t.couple&&!used(t)?' is-empty':''}${n===k?' is-on':''}" data-act="hall-pick" data-n="${k}" aria-pressed="${n===k}"><span class="hl-num">${k||icon('i-rings')}</span><span class="hl-text"><b>${k?`Table ${k}`:'Your table'}</b><span>${t?(names.length?esc(names.join(', ')):'Nobody yet'):'Not on your chart'}</span></span><span class="hl-count">${count}</span></button></li>`;
+  }).join('');
+  $('#panel').innerHTML=(n!=null&&wide?`<div class="hall-detail${fresh&&!reduce.matches?' is-fresh':''}">${hallDetails(n)}</div>`:'')
+    +`<h3 class="hl-title">Every table in the hall</h3><ol class="hall-list">${rows}</ol>`;
 }
-function scrollToPanel(){
-  if(root.offsetWidth>=900)return;
-  const p=$('#panel'),r=p.getBoundingClientRect();
-  if(r.top>innerHeight-120||r.bottom<0)p.scrollIntoView({block:'nearest',behavior:smooth()});
+// On a phone, the table tapped opens a card over the map, on the side away from the table.
+function renderHallCard(){
+  const card=$('#hall-card'),n=ui.hallPick;
+  if(n==null||!PHONE.matches){card.hidden=true;card.classList.remove('is-open');return;}
+  card.innerHTML=hallDetails(n);card.hidden=false;placeCard();
+  if(!card.classList.contains('is-open'))requestAnimationFrame(()=>requestAnimationFrame(()=>card.classList.add('is-open')));
 }
-function select(kind,id){
-  if(kind==='item'){ui.selFeat=id;ui.selected=null;}else{ui.selected=id;ui.selFeat=null;}
-  ui.confirm=null;renderAll();scrollToPanel();
+function placeCard(){
+  const card=$('#hall-card');if(!card||card.hidden||ui.hallPick==null)return;
+  const el=$(`#floor .hm-t[data-n="${ui.hallPick}"]`),wrap=$('#plan-wrap');if(!el)return;
+  const w=wrap.getBoundingClientRect(),r=el.getBoundingClientRect(),low=(r.top+r.bottom)/2-w.top>w.height/2;
+  card.style.top=low?'':`${Math.round(r.bottom-w.top+12)}px`;
+  card.style.bottom=low?`${Math.round(w.bottom-r.top+12)}px`:'';
+  card.classList.toggle('is-above',low);
+}
+// A table tapped (again, to put it away): raised above the rest, which fade back, without drawing the hall again.
+function pickTable(n){
+  ui.hallPick=ui.hallPick===n?null:n;
+  const svg=$('#floor');
+  svg.classList.toggle('has-pick',ui.hallPick!=null);
+  $$('.hm-t',svg).forEach(el=>el.classList.toggle('is-picked',+el.dataset.n===ui.hallPick));
+  M.tip(svg,null);
+  $('#hall-card').classList.remove('is-open');
+  renderPanel();renderHallCard();
 }
 
 /* ---------- Send table numbers ---------- */
@@ -732,9 +627,8 @@ function renderReveal(){
 
 /* ---------- Settings: when guests see their table, whether they see who they sit with, and the map ---------- */
 function mapHelp(){
-  if(!S.mapOn)return 'Off. There’s no Hall map tab, and guests never see a map. They get their table number, and the number stands and the hotel staff show them the way.';
-  return S.map?'On. Guests see the map, with their own table in gold.'
-    :'On. The Hall map tab is beside Send table numbers. Its map starts empty, and guests don’t see it until you say it matches the hall.';
+  return S.map?'On. Each guest’s invitation shows the Centrium Ballroom as the hotel set it, with their own table lit up in gold.'
+    :'Off. Guests get their table number, and the hotel staff show them the way. You still have the map on the Hall map tab.';
 }
 function settingsHTML(){
   const opts=boot.reveals.map(r=>`<option value="${r.key}"${r.key===S.reveal?' selected':''}>From ${esc(revealOption(r.words))}</option>`);
@@ -743,7 +637,7 @@ function settingsHTML(){
     <div class="set-list" id="settings">
       <div class="set-row"><label class="set-q" for="set-reveal">When guests see their table</label><select class="pick" id="set-reveal">${opts.join('')}</select><p class="help">Until then, their invitation looks just as it does today.</p></div>
       <div class="set-row"><label class="switch" for="set-mates"><input type="checkbox" id="set-mates"${S.mates?' checked':''}><span>Show guests who else is at their table (names only)</span></label></div>
-      <div class="set-row"><label class="switch" for="set-map"><input type="checkbox" id="set-map"${S.mapOn?' checked':''}><span>Use a map of the hall</span></label><p class="help" id="set-map-help">${esc(mapHelp())}</p></div>
+      <div class="set-row"><label class="switch" for="set-map"><input type="checkbox" id="set-map"${S.map?' checked':''}><span>Show guests the map of the hall</span></label><p class="help" id="set-map-help">${esc(mapHelp())}</p></div>
     </div>`;
 }
 function openSettings(){openModal(settingsHTML());}
@@ -753,12 +647,12 @@ function refreshSettings(force){
   if(force){$('#modal-card').innerHTML=settingsHTML();return;}
   const mates=$('#set-mates'),map=$('#set-map');
   if(document.activeElement!==mates)mates.checked=!!S.mates;
-  if(document.activeElement!==map)map.checked=!!S.mapOn;
+  if(document.activeElement!==map)map.checked=!!S.map;
   $('#set-map-help').textContent=mapHelp();
 }
 async function setMap(on){
-  const done=await saveSettings({mapOn:on});
-  if(done)toast(on?'The map is on. The Hall map tab is beside Send table numbers, with an empty map.':'The map is off. Guests won’t see a map: they get their table number.',false);
+  const done=await saveSettings(on?{mapOn:true,map:true}:{mapOn:false});
+  if(done)toast(on?'Guests will see the map of the hall on their invitation, with their own table lit up in gold.':'The map is hidden from guests. They still get their table number.',false);
 }
 function sendRow(g,kind,next){
   const t=g.table?tableOf(g.table):null;let status='',act;
@@ -772,6 +666,7 @@ function sendRow(g,kind,next){
   return `<li class="srow${next?' is-next':''}"><div class="s-who"><p class="s-name">${esc(g.name)}</p><p class="s-meta">${t?`<span class="s-table">${esc(NameOf(t))}</span>`:''}${g.phone?`<span>${esc(g.phone)}</span>`:''}${status?`<span class="s-status is-${kind}">${status}</span>`:''}</p></div><div class="s-act">${act}</div></li>`;
 }
 function renderSend(){
+  if(ui.view!=='send')return;
   renderReveal();
   const side=ui.sendSide,all=coming().filter(g=>!side||g.side===side);
   $$('[data-act="send-side"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===side));
@@ -781,13 +676,18 @@ function renderSend(){
   const left=moved.length+toSend.length,next=moved[0]||toSend[0],mins=Math.max(1,Math.round(left*12/60));
   let top=`<div class="sp-top"><p class="sp-lead"><b>${sent.length}</b> of ${plural(ready.length,'guest','guests')} sent</p><p class="help">${left?`${left} to go: about ${plural(mins,'minute','minutes')}`:ready.length?'Everyone with a table and a WhatsApp number has theirs.':'Nobody has a table yet.'}</p></div>
     <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${ready.length?sent.length/ready.length*100:0}%"></div></div>`;
+  let shows=null;
   if(next){
-    const t=tableOf(next.table),mv=isMoved(next);
-    top+=`<div class="next-up"><div class="next-who"><p class="next-name"><span>${mv?'Send the change to':'Next:'}</span> ${esc(next.name)}</p><p class="next-meta"><b>${esc(NameOf(t))}</b>${mv?` (was ${next.sentTable?`Table ${next.sentTable}`:'your table'})`:''} · ${esc(next.phone)}</p></div>
-      <div class="next-acts"><button type="button" class="button ${mv?'is-change':'is-whatsapp'}" data-act="send" data-kind="${mv?'change':'table'}" data-guest="${next.id}">${icon('i-send')}<span>${mv?'Send the change':'Send on WhatsApp'}</span></button><button type="button" class="text-button" data-act="preview-message" data-guest="${next.id}">See the message first</button></div></div>
+    const t=tableOf(next.table),mv=isMoved(next),where=onHall(t);
+    if(where)shows=`${next.id}:${mapNumber(t)}`;
+    top+=`<div class="next-up${where?' has-map':''}"><div class="next-who"><p class="next-name"><span>${mv?'Send the change to':'Next:'}</span> ${esc(next.name)}</p><p class="next-meta"><b>${esc(NameOf(t))}</b>${mv?` (was ${next.sentTable?`Table ${next.sentTable}`:'your table'})`:''} · ${esc(next.phone)}</p></div>
+      <div class="next-acts"><button type="button" class="button ${mv?'is-change':'is-whatsapp'}" data-act="send" data-kind="${mv?'change':'table'}" data-guest="${next.id}">${icon('i-send')}<span>${mv?'Send the change':'Send on WhatsApp'}</span></button><button type="button" class="text-button" data-act="preview-message" data-guest="${next.id}">See the message first</button></div>${where?`<figure class="next-map"><svg class="hall-map" viewBox="${M.VIEWBOX}" role="img" aria-label="${esc(NameOf(t))} in the hall, lit up in gold">${M.hall({pid:'next',mine:mapNumber(t)})}</svg><figcaption>Where ${esc(next.name)} sits</figcaption></figure>`:''}</div>
       <p class="help">WhatsApp opens on their chat with the message written. Press send there, come back, and the next guest is here.</p>`;
   }
   $('#send-top').innerHTML=top;
+  // The next guest's table is found on the hall each time the next guest changes; otherwise it stays lit.
+  const nm=$('#send-top .next-map svg');
+  if(nm){M.reveal(nm,{instant:ui.nextShown===shows});ui.nextShown=shows;}
   const group=(title,list,kind,note)=>list.length?`<li class="s-group"><h3>${title} <span class="count">${list.length}</span></h3>${note?`<p class="help">${note}</p>`:''}</li>`+list.map(g=>sendRow(g,kind,g===next)).join(''):'';
   const html=group('Moved since you sent',moved,'moved','Their table changed after their number went out. Send them the change.')
     +group('To send',toSend,'send')+group('Can’t send yet',cant,'cant')+group('Sent',sent,'sent');
@@ -804,6 +704,7 @@ function sendTo(g,kind){
   renderAll();
   toast(`WhatsApp is opening for <b>${esc(g.name)}</b>. Press send there, then come back for the next guest.`,false);
 }
+let pvPlay=null;
 async function previewMessage(id){
   const g=(id!=null&&guest(id))||G.find(x=>x.table&&x.phone&&(!x.sentAt||isMoved(x)))||G.find(x=>x.table);
   if(!g){toast('Seat someone first, and their message can be shown here.',false);return;}
@@ -811,9 +712,13 @@ async function previewMessage(id){
     const answer=await fetch(`${urlFor(URLS.message,g.id)}${isMoved(g)?'?kind=change':''}`,{credentials:'same-origin',headers:{Accept:'application/json'}});
     if(!answer.ok)throw new Error(answer.status);
     const {text,phone}=await answer.json();
+    const t=tableOf(g.table),where=onHall(t);
+    // Beside the message, the hall as the link shows it to them: their table found and lit up.
+    const map=where?`<figure class="pv-map"><svg class="hall-map" viewBox="${M.VIEWBOX}" role="img" aria-label="${esc(NameOf(t))} in the hall, lit up in gold">${M.hall({pid:'pv',mine:mapNumber(t)})}</svg><figcaption>${S.map?`What ${esc(g.name)} sees when they open the link${S.revealed?'':`, from ${esc(S.revealWords)}`}.`:'Where they sit. Guests don’t see the map at the moment: it’s off in Settings.'} <button type="button" class="text-button" data-act="pv-again">Play it again</button></figcaption></figure>`:'';
     openModal(`<div class="modal-head"><h3>The message for ${esc(g.name)}</h3><button type="button" class="button is-quiet is-small" data-act="modal-close">Close</button></div>
       <p class="help">Send opens WhatsApp on a chat with ${esc(phone||'them')}, with this already written. Each guest’s has their own name, table and link.</p>
-      <div class="wa-preview"><div class="bubble">${esc(text).replace(/(https?:\/\/\S+)/g,'<span class="lnk">$1</span>')}</div></div>`);
+      <div class="pv-grid${where?' has-map':''}"><div class="wa-preview"><div class="bubble">${esc(text).replace(/(https?:\/\/\S+)/g,'<span class="lnk">$1</span>')}</div></div>${map}</div>`,where);
+    const pv=$('#modal-card .pv-map svg');pvPlay=pv?M.reveal(pv):null;
   }catch(error){toast('The message couldn’t be shown just now. Please try again.',false);}
 }
 
@@ -828,18 +733,16 @@ function openDownloads(){
       <li><a class="button is-quiet" href="${URLS.board}" target="_blank" rel="noopener">${icon('i-people')}<span>Board for the entrance</span></a><p class="help">Every guest from A to Z with their table, to print for anyone who doesn’t look at their phone.</p></li>
     </ul>`,true);
 }
-// The hall map as a picture file, drawn with its own colours and type so it reads anywhere.
-const PLAN_STYLE=`.p-room{fill:#fffcf5;stroke:#cab991;stroke-width:2}.p-inner{fill:none;stroke:#e6dbc4}.p-stage{fill:#f2eadb;stroke:#cab991;stroke-width:1.5}.p-dance{stroke:#cab991;stroke-width:1.2}.pq-a{fill:#f6eee0}.pq-b{fill:#efe4cf}.p-gap{fill:#fffcf5}.p-door{fill:none;stroke:#cab991;stroke-width:1.5;stroke-dasharray:3 4}.f-hit{fill:none}.gp-label{font:600 26px Arial,sans-serif;letter-spacing:3px;fill:#8a765a;text-anchor:middle}.gp-tbl .disc{fill:#fffcf5;stroke:#ac8b51;stroke-width:2.5}.gp-tbl .num{font:400 38px Georgia,serif;fill:#4a3a24;text-anchor:middle}.gp-bar{fill:#fffcf5;stroke:#ac8b51;stroke-width:3}.gp-names{font:400 26px Georgia,serif;fill:#796035;text-anchor:middle}.gp-tip{display:none}`;
+// The hall map as a picture file: every table's number and whose side it is for, to send on WhatsApp.
 async function planPicture(){
-  const room={size:ui.s,tables:T.filter(t=>t.x!=null).map(t=>({key:t.id,n:t.n,seats:t.seats,shape:t.shape,x:t.x,y:t.y,rot:t.rot,couple:t.couple})),items:R.map(f=>({key:f.id,kind:f.kind,x:f.x,y:f.y,k:f.k,rot:f.rot}))};
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1040" width="1800" height="2080"><style>${PLAN_STYLE}</style><rect width="900" height="1040" fill="#ffffff"/>${M.plan(room,{lang:'en',pid:'png'})}</svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" class="hall-map" viewBox="${M.VIEWBOX}" width="1800" height="2120"><style>${M.STYLE}</style><rect x="16" y="150" width="900" height="1060" fill="#ffffff"/>${M.hall({pid:'png',info:hallState})}</svg>`;
   const img=new Image();
   img.onload=()=>{
-    const canvas=document.createElement('canvas');canvas.width=1800;canvas.height=2080;
-    canvas.getContext('2d').drawImage(img,0,0,1800,2080);
+    const canvas=document.createElement('canvas');canvas.width=1800;canvas.height=2120;
+    canvas.getContext('2d').drawImage(img,0,0,1800,2120);
     canvas.toBlob(blob=>{
       if(!blob){toast('The picture couldn’t be made on this device. Try on a computer instead.',false);return;}
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='centrium-ballroom-hall-map.png';
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='centrium-ballroom-tables.png';
       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     },'image/png');
   };
@@ -859,14 +762,13 @@ function setTableCount(want,confirmed){
     if(sitting.length&&!confirmed){ui.pending=n;renderSetup();return;}
     snapshot();sitting.forEach(g=>{g.table=null;});
     T=T.filter(t=>!gone.includes(t));
-    if(ui.selected&&!tableOf(ui.selected))ui.selected=null;
     if(ui.editing&&!tableOf(ui.editing))ui.editing=null;
     ui.confirm=null;renderAll();persist();
     toast(`${plural(n,'table','tables')} now.${sitting.length?` ${plural(sitting.length,'invitation','invitations')} went back to Still to seat.`:''}`);
     return;
   }
-  // New round tables take the lowest free numbers and the usual chairs. They go on the map only if the
-  // couple put them there.
+  // New round tables take the lowest free numbers and the usual chairs, and stand in the hall wherever the
+  // hotel has a table with that number.
   snapshot();
   const per=modeSeats(),added=[];
   for(let i=cur;i<n;i++){const t={id:newKey('t'),n:nextNumber(),seats:per,shape:'round',rot:0,x:null,y:null};T.push(t);added.push(t);}
@@ -887,7 +789,6 @@ function setPerTable(want){
 }
 
 function renderTabs(){
-  $('#tab-hall').hidden=!S.mapOn;
   $$('.tabs [data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===ui.view));
   VIEWS.forEach(v=>{$('#view-'+v).hidden=ui.view!==v;});
   const n=G.filter(g=>g.table&&g.phone&&(!g.sentAt||isMoved(g))).length,c=$('#send-count');
@@ -919,7 +820,7 @@ function steady(draw){
   if(r&&r.height){const d=r.top-top;if(Math.abs(d)>1)window.scrollBy(0,d);}
   else{void document.documentElement.offsetHeight;if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);}
 }
-function renderAll(){steady(()=>{renderTabs();renderNotes();renderStatus();renderSetup();renderList();renderHint();renderChart();renderPicked();renderSend();renderPlan();renderPanel();});}
+function renderAll(){steady(()=>{renderTabs();renderNotes();renderStatus();renderSetup();renderList();renderHint();renderChart();renderPicked();renderSend();renderPlan();});}
 
 /* ---------- What people do ---------- */
 let toastTimer;
@@ -953,26 +854,16 @@ function unseat(gid){
   snapshot();g.table=null;ui.picked=null;renderAll();persist();
   toast(`<b>${esc(g.name)}</b> is back in Still to seat.`);
 }
-function addFeature(kind){
-  snapshot();
-  const f={id:newKey('f'),kind,x:0,y:0,k:1,rot:0};R.push(f);
-  const ok=placeFree(f,featBox,PREFER[kind]);
-  ui.selFeat=f.id;ui.selected=null;ui.confirm=null;renderAll();persist();
-  toast(`${FEAT[kind].name} added${ok?'':' in the middle of the hall: drag it into place'}.`);
-}
-// The couple's own table, back on the chart (not on the map: that is the couple's to do, if they use one).
+// The couple's own table, back on the chart (and so at the hotel's head table on the map).
 function addCouple(){T.push({id:'couple',n:0,seats:2,shape:'round',rot:0,x:null,y:null,couple:true});}
-// A table onto the map where it fits: your own table in front of the stage, a round table in the rows.
-function placeOnMap(t){
-  if(t.couple)return placeFree(t,tableBox,[[450,200],[450,260],[450,140]]);
-  if(t.shape==='long')return placeFree(t,tableBox,[]);
-  if(placeRound(t))return true;
-  t.x=450;t.y=520;return false;
-}
-const tableFrom=el=>tableOf(el.dataset.table||ui.selected);
+const tableFrom=el=>tableOf(el.dataset.table);
 const ACT={
   view:el=>{
-    ui.view=el.dataset.view;ui.picked=null;ui.editing=null;ui.confirm=null;ui.selected=null;ui.selFeat=null;ui.clearing=false;ui.mapAsk=false;
+    const was=ui.view;
+    ui.view=el.dataset.view;ui.picked=null;ui.editing=null;ui.confirm=null;ui.hallPick=null;
+    // Opening the map draws the hall in, and opening Send finds the next guest's table again.
+    if(ui.view==='hall'&&was!=='hall')ui.hallIntro=true;
+    if(ui.view==='send'&&was!=='send')ui.nextShown=null;
     renderAll();
     // The address follows the tab, so a reload (or a bookmark) opens the same one.
     const base=location.pathname.replace(/(send|hall)\/$/,'');
@@ -997,23 +888,22 @@ const ACT={
     const all=ui.reset==='all';ui.reset=null;
     snapshot();G.forEach(g=>{g.table=null;});
     if(all){T=T.filter(t=>t.couple);if(!T.length)addCouple();}
-    ui.picked=null;ui.editing=null;ui.confirm=null;ui.selected=null;ui.pending=null;ui.showAll=false;
+    ui.picked=null;ui.editing=null;ui.confirm=null;ui.hallPick=null;ui.pending=null;ui.showAll=false;
     renderAll();persist();
     toast(all?'Started again: no tables yet, and everyone is under Still to seat.':'Everyone is back under Still to seat. The tables are as they were.');
   },
   'show-all':()=>{ui.showAll=true;steady(renderList);},
   'edit-table':el=>{const id=el.dataset.table;ui.editing=ui.editing===id?null:id;ui.confirm=null;steady(renderChart);},
-  close:()=>{ui.selected=null;ui.selFeat=null;ui.confirm=null;renderAll();},
   seats:el=>{const t=tableFrom(el);if(!t)return;const v=clamp(t.seats+(+el.dataset.d),t.couple?2:1,t.couple?12:t.shape==='long'?30:16);if(v===t.seats)return;snapshot();t.seats=v;renderAll();persist();},
   unseat:el=>unseat(+el.dataset.guest),
   'seat-here':el=>{const id=ui.picked;if(id!=null)seat(id,el.dataset.table);},
-  'remove-table':el=>{ui.confirm=el.dataset.table||ui.selected;renderAll();},
+  'remove-table':el=>{ui.confirm=el.dataset.table;renderAll();},
   'remove-no':()=>{ui.confirm=null;renderAll();},
   'remove-yes':el=>{
     const t=tableOf(el.dataset.table||ui.confirm);if(!t)return;
     const had=at(t);
     snapshot();had.forEach(g=>{g.table=null;});T=T.filter(x=>x.id!==t.id);
-    ui.selected=null;ui.editing=null;ui.confirm=null;renderAll();persist();
+    ui.editing=null;ui.confirm=null;renderAll();persist();
     toast(`${NameOf(t)} removed.${had.length?` ${plural(had.length,'invitation','invitations')} went back to Still to seat.`:''}`);
   },
   'tables-step':el=>setTableCount(guestTables().length+(+el.dataset.d)),
@@ -1039,49 +929,19 @@ const ACT={
     ui.confirm=null;renderAll();persist();landed('couple');
     toast('Your table is back: the two of you, side by side.');
   },
-  // The map: a table goes on only when it is put there, and comes off without leaving the seating chart.
-  place:el=>{
-    const t=tableOf(el.dataset.table);if(!t||t.x!=null)return;
-    snapshot();const ok=placeOnMap(t);
-    ui.selected=t.id;ui.selFeat=null;ui.confirm=null;renderAll();persist();
-    toast(`${esc(NameOf(t))} is on the map${ok?'':', in the middle'}. Drag it to where it stands in the hall.`);
+  // The map: a table tapped (or picked from the list beside it) shows who sits there.
+  'hall-pick':el=>{pickTable(+el.dataset.n);if(PHONE.matches)$('#plan-wrap').scrollIntoView({behavior:smooth(),block:'center'});},
+  'hall-close':()=>{if(ui.hallPick!=null)pickTable(ui.hallPick);},
+  'hall-seat':el=>{
+    const n=+el.dataset.n;
+    ui.view='seat';ui.hallPick=null;ui.picked=null;ui.editing=null;ui.q=n?String(n):'';$('#q').value=ui.q;renderAll();
+    history.replaceState(null,'',location.pathname.replace(/(send|hall)\/$/,''));
+    const b=n?$('#chart .tb[data-table]'):$('#chart .tb.is-couple');(b||$('#chart')).scrollIntoView({behavior:smooth(),block:'start'});
   },
-  unplace:()=>{
-    const t=tableOf(ui.selected);if(!t||t.x==null)return;
-    snapshot();t.x=null;t.y=null;t.rot=0;
-    ui.selected=null;ui.confirm=null;renderAll();persist();
-    toast(`${esc(NameOf(t))} is off the map. Who sits there hasn’t changed.`);
-  },
-  'add-feat':el=>addFeature(el.dataset.kind),
-  'arrange-rows':()=>{
-    if(!roundTables().length){toast('There are no round tables yet. Set them out on Seat guests first.',false);return;}
-    snapshot();const ok=arrangeRound();renderAll();persist();
-    toast(ok?'Every round table is on the map, in rows around everything else.':'There isn’t room for all the round tables. Make the stage or dance floor smaller, or use fewer tables.');
-  },
-  'clear-room':()=>{ui.clearing=true;renderPlan();},
-  'clear-no':()=>{ui.clearing=false;renderPlan();},
-  'clear-yes':()=>{
-    snapshot();R=[];T.forEach(t=>{t.x=null;t.y=null;t.rot=0;});
-    ui.selected=null;ui.selFeat=null;ui.confirm=null;ui.clearing=false;renderAll();persist();
-    toast('The map is empty again. Who sits where hasn’t changed.');
-  },
-  'feat-size':el=>{const f=featOf(ui.selFeat);if(!f)return;const k=clamp(Math.round(((f.k||1)+(+el.dataset.d)*0.1)*10)/10,0.6,1.6);if(k===f.k)return;snapshot();f.k=k;renderAll();persist();},
-  turn:()=>{
-    const f=ui.selFeat?featOf(ui.selFeat):null,t=ui.selected?tableOf(ui.selected):null;
-    if(f&&FEAT[f.kind].turn){snapshot();f.rot=f.rot?0:90;renderAll();persist();}
-    else if(t&&t.shape==='long'){snapshot();t.rot=t.rot?0:90;renderAll();persist();}
-  },
-  'map-on':()=>{ui.mapAsk=true;renderPlan();},
-  'map-no':()=>{ui.mapAsk=false;renderPlan();},
-  'map-yes':()=>{ui.mapAsk=false;saveSettings({map:true});toast('Guests will see the map of the hall, with their own table in gold.',false);},
-  'map-off':()=>{ui.mapAsk=false;saveSettings({map:false});toast('The map is hidden from guests. They still get their table number.',false);},
-  'bg-sample':()=>{ui.bg=samplePlan();ui.bgSample=true;renderAll();toast('A made-up hotel plan is behind the hall, only on this screen. Drag your pieces on top of it.',false);},
-  'bg-fade':el=>saveSettings({fade:clamp(Math.round(((S.fade||0.35)+(+el.dataset.d)*0.1)*100)/100,0.1,0.8)}),
-  'bg-remove':()=>{
-    if(ui.bgSample){ui.bg=null;ui.bgSample=false;renderPlan();return;}
-    sendFloor(null);
-  },
-  'feat-remove':()=>{const f=featOf(ui.selFeat);if(!f)return;snapshot();R=R.filter(x=>x!==f);ui.selFeat=null;renderAll();persist();toast(`${FEAT[f.kind].name} removed.`);},
+  'hall-setup':()=>{ui.view='seat';ui.hallPick=null;ui.setup=true;renderAll();history.replaceState(null,'',location.pathname.replace(/(send|hall)\/$/,''));$('#setup').scrollIntoView({behavior:smooth(),block:'center'});},
+  'map-show':()=>{saveSettings({mapOn:true,map:true});toast('Guests will see the map of the hall on their invitation, with their own table lit up in gold.',false);},
+  'map-hide':()=>{saveSettings({mapOn:false});toast('The map is hidden from guests. They still get their table number.',false);},
+  'pv-again':()=>{if(pvPlay)pvPlay();},
   settings:()=>openSettings(),
   downloads:()=>openDownloads(),
   'plan-png':()=>planPicture(),
@@ -1097,7 +957,7 @@ const ACT={
   }
 };
 
-let drag=null,building=false,justDragged=false;
+let drag=null,justDragged=false;
 // Focus follows a change only for someone using the keyboard; a tap never leaves a focus ring behind.
 document.addEventListener('keydown',()=>{ui.keyboard=true;},true);
 document.addEventListener('pointerdown',()=>{ui.keyboard=false;},true);
@@ -1118,30 +978,38 @@ document.addEventListener('click',e=>{
     const typing=document.activeElement;if(typing&&typing.matches('input,select,textarea'))typing.blur();
     const id=+c.dataset.guest;ui.picked=ui.picked===id?null:id;ui.editing=null;ui.confirm=null;renderAll();return;
   }
-  if(e.target.closest('#floor')&&!e.target.closest('[data-item],[data-table]')&&(ui.selected||ui.selFeat)){ui.selected=null;ui.selFeat=null;ui.confirm=null;renderAll();}
+  // On the map: a table shows who sits there; the floor around them puts it away.
+  const ht=e.target.closest('#floor .hm-t');
+  if(ht){pickTable(+ht.dataset.n);return;}
+  if(e.target.closest('#floor')&&ui.hallPick!=null)pickTable(ui.hallPick);
 });
 $('#floor').addEventListener('keydown',e=>{
-  const el=e.target.closest('[data-table],[data-item]');if(!el)return;
-  const kind=el.dataset.table?'table':'item',id=el.dataset.table||el.dataset.item;
-  if(e.key.startsWith('Arrow')){
-    e.preventDefault();
-    const o=kind==='table'?tableOf(id):featOf(id),d=e.shiftKey?40:10;
-    snapshot();
-    o.x=clamp(o.x+(e.key==='ArrowRight'?d:e.key==='ArrowLeft'?-d:0),ROOM.x0,ROOM.x1);
-    o.y=clamp(o.y+(e.key==='ArrowDown'?d:e.key==='ArrowUp'?-d:0),ROOM.y0,ROOM.y1);
-    if(o.kind==='entrance')snapEntrance(o);
-    ui.refocus=[kind,id];renderAll();persist();return;
-  }
-  if(e.key!=='Enter'&&e.key!==' ')return;
-  e.preventDefault();ui.refocus=[kind,id];select(kind,id);
+  const el=e.target.closest('.hm-t');if(!el||(e.key!=='Enter'&&e.key!==' '))return;
+  e.preventDefault();pickTable(+el.dataset.n);
 });
+// With a mouse, a table names itself and says how full it is before it is tapped.
+$('#floor').addEventListener('pointerover',e=>{
+  if(e.pointerType!=='mouse')return;
+  const el=e.target.closest('.hm-t'),svg=$('#floor');
+  if(!el){M.tip(svg,null);return;}
+  const n=+el.dataset.n,t=hallTable(n);
+  M.tip(svg,n,{text:!t?`${n?`Table ${n}`:'Your table'}: not on your chart`:t.couple?`Naveen & Dulanjani${used(t)?` and ${used(t)} more`:''}`:`Table ${n} · ${used(t)} of ${cap(t)}`});
+});
+$('#floor').addEventListener('pointerleave',()=>M.tip($('#floor'),null));
+// A table in the list beside the map stands out on the map while the pointer is on it.
+$('#panel').addEventListener('pointerover',e=>{
+  const row=e.target.closest('.hl-row');
+  $$('#floor .hm-t.is-near').forEach(x=>x.classList.remove('is-near'));
+  if(row){const el=$(`#floor .hm-t[data-n="${row.dataset.n}"]`);if(el)el.classList.add('is-near');}
+});
+$('#panel').addEventListener('pointerleave',()=>$$('#floor .hm-t.is-near').forEach(x=>x.classList.remove('is-near')));
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if(!$('#modal').hidden){closeModal();return;}
   if(ui.picked!=null){ui.picked=null;renderAll();return;}
   if(ui.editing){ui.editing=null;ui.confirm=null;steady(renderChart);return;}
   if(ui.setup&&guestTables().length){ui.setup=false;ui.pending=null;renderStatus();renderSetup();return;}
-  if(ui.selected||ui.selFeat){ui.selected=null;ui.selFeat=null;ui.confirm=null;renderAll();}
+  if(ui.hallPick!=null)pickTable(ui.hallPick);
 });
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 
@@ -1189,77 +1057,7 @@ document.addEventListener('pointerup',()=>{
 });
 document.addEventListener('pointercancel',()=>{if(drag&&drag.on){endDrag();renderAll();}drag=null;});
 
-/* The hall map: press and drag anything to move it; a press without moving picks it. */
-function svgPoint(svg,e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
-$('#floor').addEventListener('pointerdown',e=>{
-  if(e.button>0)return;
-  const el=e.target.closest('[data-table],[data-item]');if(!el)return;
-  e.preventDefault();
-  const kind=el.dataset.table?'table':'item',id=el.dataset.table||el.dataset.item,o=kind==='table'?tableOf(id):featOf(id);
-  if(!o)return;
-  const svg=$('#floor'),p0=svgPoint(svg,e),off={x:o.x-p0.x,y:o.y-p0.y},start={x:o.x,y:o.y};let moved=false;
-  building=true;
-  el.setPointerCapture(e.pointerId);
-  const move=ev=>{
-    const p=svgPoint(svg,ev),nx=p.x+off.x,ny=p.y+off.y;
-    if(!moved){if(Math.hypot(nx-start.x,ny-start.y)<5)return;moved=true;snapshot();el.classList.add('is-moving');}
-    o.x=Math.round(clamp(nx,ROOM.x0,ROOM.x1));o.y=Math.round(clamp(ny,ROOM.y0,ROOM.y1));
-    el.setAttribute('transform',`translate(${o.x} ${o.y})`);
-  };
-  const up=()=>{
-    el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
-    building=false;
-    if(!moved){select(kind,id);return;}
-    // Dropped: tidy to the grid, the entrance onto its wall, and keep it picked without jumping the page.
-    o.x=Math.round(o.x/10)*10;o.y=Math.round(o.y/10)*10;if(o.kind==='entrance')snapEntrance(o);
-    justDragged=true;setTimeout(()=>{justDragged=false;},0);
-    if(kind==='item'){ui.selFeat=id;ui.selected=null;}else{ui.selected=id;ui.selFeat=null;}
-    ui.confirm=null;renderAll();persist();
-  };
-  el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-});
-// On a touch screen a finger on the empty floor still scrolls the page; one on a piece moves the piece.
-$('#floor').addEventListener('touchmove',e=>{if(building)e.preventDefault();},{passive:false});
-
 $('#q').addEventListener('input',e=>{ui.q=e.target.value.trim().toLowerCase();ui.editing=null;steady(()=>{renderList();renderHint();renderChart();});});
-// The hotel's plan: a photo or screenshot, made smaller on this device, then kept with the plan so the
-// other phone sees it too.
-async function sendFloor(picture){
-  try{
-    const answer=await call(URLS.floor,{picture});
-    if(!answer.ok)throw new Error(answer.status);
-    const st=await answer.json();S=st.settings;
-    if(picture){ui.bg=picture;ui.bgSample=false;ui.floorV=S.floor;}else{ui.bg=null;ui.floorV=0;}
-    renderPlan();
-    toast(picture?'The hotel’s plan is behind the hall. Drag your pieces on top of theirs.':'The hotel’s plan is taken away.',false);
-  }catch(error){
-    if(signedOut)signedOutNow();else toast('The plan couldn’t be saved just now. Please try again in a moment.',false);
-  }
-}
-$('#bg-file').addEventListener('change',e=>{
-  const input=e.target,file=input.files&&input.files[0];
-  if(!file)return;
-  input.value='';
-  if(!/^image\//.test(file.type)){toast('Please choose a photo or a screenshot of the plan. For a PDF, take a screenshot of it first.',false);return;}
-  const img=new Image(),url=URL.createObjectURL(file);
-  img.onload=()=>{
-    // Made smaller here first: a phone's photo is many megabytes, and the server keeps no more than about 2.
-    const draw=(side,quality)=>{
-      const longest=Math.max(img.naturalWidth,img.naturalHeight)||1,scale=Math.min(1,side/longest);
-      const canvas=document.createElement('canvas');canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
-      const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-      return canvas.toDataURL('image/jpeg',quality);
-    };
-    let picture=draw(1800,0.82);
-    if(picture.length>2200000)picture=draw(1800,0.6);
-    if(picture.length>2200000)picture=draw(1200,0.6);
-    URL.revokeObjectURL(url);
-    sendFloor(picture);
-  };
-  img.onerror=()=>{URL.revokeObjectURL(url);toast('That picture couldn’t be opened. Try a screenshot of it instead.',false);};
-  img.src=url;
-});
-$('#build-bg').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.file-btn')){e.preventDefault();$('#bg-file').click();}});
 $('#n-tables').addEventListener('change',e=>setTableCount(e.target.value));
 $('#n-seats').addEventListener('change',e=>setPerTable(e.target.value));
 ['#n-tables','#n-seats'].forEach(q=>$(q).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();}}));
@@ -1274,12 +1072,12 @@ $('#modal').addEventListener('change',e=>{
 /* ---------- Start ---------- */
 // What stays in view while scrolling sits just under the menu bar, whatever height the bar has.
 const barHeight=()=>{const bar=$('.bar');if(bar)document.documentElement.style.setProperty('--bar-h',bar.offsetHeight+'px');};
-barHeight();addEventListener('resize',barHeight);
+barHeight();addEventListener('resize',()=>{barHeight();placeCard();});
 // Turning a phone, or narrowing a window past a phone's width, swaps the two ways of picking a table.
 if(PHONE.addEventListener)PHONE.addEventListener('change',()=>renderAll());else if(PHONE.addListener)PHONE.addListener(()=>renderAll());
 load(boot.state);
-// A link to the Hall map while the map is off opens the seating chart, under the seating chart's address.
-if(ui.view==='seat'&&/hall\/$/.test(location.pathname))history.replaceState(null,'',location.pathname.replace(/hall\/$/,''));
+// Opened straight onto the map, the hall draws itself in.
+if(ui.view==='hall')ui.hallIntro=true;
 // The first visit starts with the two of you, side by side, always together.
 if(version===0&&!T.length&&!R.length){addCouple();persist();}
 // Until there are tables, the box that sets them out is open.

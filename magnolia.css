@@ -704,35 +704,8 @@ html:lang(si) .table-seats{font:400 16px/1.8 SinhalaSerif,serif}
 html:lang(si) .table-find h3{font:400 35px/1.45 SinhalaScript,serif}
 html:lang(si) .table-steps li,html:lang(si) .table-find>p{font-size:15px;line-height:1.85}
 @media(max-width:700px){.table-number{font-size:92px}.table-find h3{font-size:40px}.table-ticket{padding:32px 20px 28px}}
-/* The map: the room as the couple built it, their table in gold. */
-.table-map{display:block;width:100%;max-width:520px;height:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.table-map .p-room{fill:var(--light);stroke:var(--line);stroke-width:2}
-.table-map .p-inner{fill:none;stroke:#e6dbc4;stroke-width:1}
-.table-map .p-stage{fill:#f2eadb;stroke:var(--line);stroke-width:1.5}
-.table-map .p-dance{stroke:var(--line);stroke-width:1.2}
-.table-map .pq-a{fill:#f6eee0}.table-map .pq-b{fill:#efe4cf}
-.table-map .p-gap{fill:var(--light)}
-.table-map .p-door{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 4}
-.table-map .f-hit{fill:transparent}
-/* The invitation loads Manrope in its regular weight only. A bolder one would be made up by the browser,
-   and Safari's engine then leaves light SVG text unpainted, so the map's words keep to the regular weight. */
-.table-map .gp-label{font:400 26px Manrope,sans-serif;letter-spacing:.12em;fill:#7a664a;text-anchor:middle}
-.table-map .gp-tbl .disc{fill:var(--light);stroke:var(--line);stroke-width:2.5}
-.table-map .gp-tbl .num{font:400 38px Figures,serif;fill:#8a765a;text-anchor:middle}
-.table-map .gp-me .disc{fill:var(--gold);stroke:var(--action);stroke-width:3}
-.table-map .gp-me .num{fill:var(--light);font-size:46px}
-.table-map .gp-myseat{fill:var(--gold);stroke:var(--action);stroke-width:2}
-.table-map .gp-otherseat{fill:var(--light);stroke:var(--line);stroke-width:2}
-.table-map .gp-bar{fill:var(--light);stroke:var(--gold);stroke-width:3}
-.table-map .gp-couple.gp-me .gp-bar{fill:var(--gold)}
-.table-map .gp-names{font:400 26px Italiana,serif;fill:var(--action);text-anchor:middle}
-.table-map .gp-couple.gp-me .gp-names{fill:var(--light)}
-.table-map .gp-pulse{fill:var(--gold);opacity:.35;transform-box:fill-box;transform-origin:center}
-.table-map .gp-path{fill:none;stroke:var(--gold);stroke-width:6;stroke-linecap:round;stroke-dasharray:1 14}
-.table-map .gp-tip rect{fill:var(--ink)}
-.table-map .gp-tip text{fill:var(--light);font:400 30px Manrope,sans-serif;text-anchor:middle}
-html:lang(si) .table-map .gp-label,html:lang(si) .table-map .gp-tip text{font-family:NotoSinhala,Manrope,sans-serif;letter-spacing:0}
-html:lang(si) .table-map .gp-names{font-family:SinhalaSerif,serif}
-@media(prefers-reduced-motion:no-preference){.table-map .gp-pulse{animation:table-pulse 2.4s ease-out infinite}.table-map .gp-path{animation:table-march 1.5s linear infinite}}
-@keyframes table-pulse{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.75);opacity:0}}
-@keyframes table-march{to{stroke-dashoffset:-30}}
+/* The map: the hotel's own plan of the hall, drawn in its own look by table-map.js, their table found in gold. */
+.table-map{max-width:520px;margin:0 auto;cursor:pointer;--hm-floor:var(--light)}
+.table-again{margin-top:-6px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:none;font:400 11px/1.6 Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--action);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.table-again:hover{border-color:var(--gold)}
+html:lang(si) .table-again{font:400 13px/1.6 NotoSinhala,Manrope,sans-serif;letter-spacing:0;text-transform:none}

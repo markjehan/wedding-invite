@@ -874,11 +874,13 @@
   else if(invite?.mode==='guest')personal(invite);
   // ---------- Their table, on the wedding morning ----------
   // From the moment the couple chose (6.00 am on 7 December unless they moved it), a guest who said yes
-  // finds their table in the card under the welcome: its number, who sits with them, and how to find it
-  // at the hall, or the room map once the couple have checked it against the hall (table-map.js draws
-  // it). The plain invitation, and a name that is not on the list, point to the seating board at the
-  // entrance. Their WhatsApp message links to #table, so after the doors they arrive at the card. The
-  // couple, signed in, see a guest's card early, with a line saying only they can see it yet.
+  // finds their table in the card under the welcome: its number and who sits with them, then the hall as
+  // the hotel set it (table-map.js draws it) with their table found and lit up in gold, the moment the map
+  // comes into view. Without the map (switched off, or a table the hotel's plan doesn't have) the card says
+  // how to find it at the hall instead. The plain invitation, and a name that is not on the list, point to
+  // the seating board at the entrance. Their WhatsApp message links to #table, so after the doors they
+  // arrive at the card. The couple, signed in, see a guest's card early, with a line saying only they can
+  // see it yet.
   (()=>{
     const section=$('#table'),card=$('#table-card'),mine=invite?.table,board=invite?.board&&invite?.mode!=='guest';
     if(!section||!card||!(mine||board))return;
@@ -886,6 +888,8 @@
     if(location.hash==='#table')returnHash='#table';
     const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const lang=()=>window.invitationLanguage?.current==='si'?'si':'en';
+    // The hall finds their table once; read again in the other language, it shows how that ended.
+    let played=false,replay=null;
     const paint=()=>{
       // Without i18n.js (a dropped connection on a still page) the card keeps to the number, in English.
       if(!window.invitationLanguage){
@@ -908,21 +912,26 @@
         +(mates.length?`<span class="table-rule" aria-hidden="true"></span><div class="table-mates"><b>${esc(say('tableMates'))}</b>${mates.map(name=>`<span>${esc(name)}</span>`).join('')}</div>`:'')
         +'</div>';
       html+=`<div class="table-find"><h3>${esc(say('tableFind'))}</h3>`;
-      if(mine.map&&window.TableMap){
-        const room=mine.map,door=(room.items||[]).some(item=>item.kind==='entrance');
-        html+=`<svg class="table-map" viewBox="0 0 900 1040" role="img" aria-label="${esc(say('tableMap'))}">${window.TableMap.plan(room,{lang:lang(),mine:room.mine,people:mine.people,pid:'guest'})}</svg>`
-          +`<p>${esc(say(door?'tableHint':'tableHintNoDoor'))}</p><p>${esc(say('tableTap'))}</p>`;
+      const M=window.TableMap,onMap=mine.map&&M&&M.find(mine.map.mine);
+      if(onMap){
+        html+=`<svg class="hall-map table-map" viewBox="${M.VIEWBOX}" role="img" aria-label="${esc(say('tableMap'))}">${M.hall({lang:lang(),mine:mine.map.mine,pid:'guest'})}</svg>`
+          +`<button type="button" class="table-again">${esc(say('tableAgain'))}</button><p>${esc(say('tableHint'))}</p><p>${esc(say('tableTap'))}</p>`;
       }else{
         const steps=mine.couple?[say('tableCoupleStep'),...say('tableSteps',0).slice(1)]:say('tableSteps',mine.number);
         html+=`<ol class="table-steps">${steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>`;
       }
       card.innerHTML=html+'</div>';
+      const svg=onMap&&card.querySelector('.hall-map');
+      // It waits for the map to be on the screen with the doors open, so the guest sees it happen.
+      if(svg)replay=M.reveal(svg,{wait:!played,instant:played,onPlay:()=>{played=true;},
+        ready:()=>!document.body.classList.contains('intro-locked')&&!document.body.classList.contains('intro-opening')});
     };
     paint();document.addEventListener('invitation:language',paint);
-    // A tap on a table of the map names it.
+    // A tap on a table of the map names it; Show me again finds their table once more.
     card.addEventListener('click',e=>{
-      const table=e.target.closest('[data-gt]'),svg=card.querySelector('.table-map');
-      if(table&&svg&&mine?.map)window.TableMap.tip(svg,mine.map,table.dataset.gt,{lang:lang(),mine:mine.map.mine});
+      if(e.target.closest('.table-again')){if(replay)replay();return;}
+      const table=e.target.closest('.hm-t'),svg=card.querySelector('.hall-map');
+      if(table&&svg&&mine?.map)window.TableMap.tip(svg,+table.dataset.n,{lang:lang(),mine:mine.map.mine});
     });
   })();
   // A name in the link - naveenwedsdulanjani.com/?name=Chamini - greets that guest by it with no server

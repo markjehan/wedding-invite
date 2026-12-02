@@ -4,10 +4,10 @@
 {% block page_class %} is-wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'guests/tables.css' %}?v={{ asset_version }}">{% endblock %}
 {% block content %}
-{% comment %}The Tables page, in tabs: the seating chart, sending table numbers, and the map of the hall, which is
-   only there once the couple switch it on in Settings (guests see it only once they say it matches the hall).
-   Everything inside .tp is drawn by tables.js from the plan written into the page (tables-boot), and kept up
-   to date while the page is open.{% endcomment %}
+{% comment %}The Tables page, in tabs: the seating chart, sending table numbers, and the map of the hall: the
+   Centrium Ballroom as Avenra Gardens set it, every table showing who sits there (guests see it, with their own
+   table lit up, while Settings says they do). Everything inside .tp is drawn by tables.js from the plan written
+   into the page (tables-boot), and kept up to date while the page is open.{% endcomment %}
 <svg width="0" height="0" class="sprite" aria-hidden="true">
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.5a7 7 0 0 1 14 0"/></symbol>
@@ -46,7 +46,7 @@
   <div class="tabs" role="tablist" aria-label="Tables page">
     <button type="button" role="tab" id="tab-seat" aria-controls="view-seat" data-act="view" data-view="seat" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg><span>Seat guests</span></button>
     <button type="button" role="tab" id="tab-send" aria-controls="view-send" data-act="view" data-view="send" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>Send table numbers</span><span class="count" id="send-count" hidden></span></button>
-    <button type="button" role="tab" id="tab-hall" aria-controls="view-hall" data-act="view" data-view="hall" aria-selected="false"{% if not map_on %} hidden{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span>Hall map</span></button>
+    <button type="button" role="tab" id="tab-hall" aria-controls="view-hall" data-act="view" data-view="hall" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span>Hall map</span></button>
   </div>
 
   {# ---------- Seat guests: the seating chart ---------- #}
@@ -130,43 +130,28 @@
     <section class="sheet send-sheet" aria-label="Everyone coming"><ul class="send-list" id="send-list"></ul></section>
   </div>
 
-  {# ---------- Hall map: only while switched on in Settings; for guests only once it matches the hall ---------- #}
+  {# ---------- Hall map: the hotel's own plan of the hall, with every table's guests ---------- #}
   <div class="view" id="view-hall" role="tabpanel" aria-labelledby="tab-hall" hidden>
     <section class="sheet hall-intro" aria-labelledby="hall-title">
       <div class="hall-text">
-        <h2 id="hall-title">Map of the hall</h2>
-        <p>You don't need this to seat anyone, and nothing you do here changes who sits where. It's only for showing guests where their table stands in the Centrium Ballroom, once you know how the hotel will set the hall.</p>
+        <h2 id="hall-title">The Centrium Ballroom</h2>
+        <p>As Avenra Gardens set it for your wedding, from their floor plan. Every table on your seating chart stands here under its own number, and your own table is their head table. Tap a table to see who sits there.</p>
       </div>
       <div class="map-strip" id="map-strip" aria-live="polite"></div>
     </section>
     <div class="hall-grid">
       <section class="sheet room" aria-label="The hall">
-        <div class="build" id="build">
-          <div class="build-tables" id="build-tables" aria-live="polite"></div>
-          <p class="build-title" id="build-title">Add to the hall</p>
-          <div class="build-buttons" role="group" aria-labelledby="build-title">
-            <button type="button" class="button is-quiet is-small" data-act="add-feat" data-kind="stage"><svg class="icon" aria-hidden="true"><use href="#i-stage"/></svg><span>Stage &amp; Poruwa</span></button>
-            <button type="button" class="button is-quiet is-small" data-act="add-feat" data-kind="dance"><svg class="icon" aria-hidden="true"><use href="#i-dance"/></svg><span>Dance floor</span></button>
-            <button type="button" class="button is-quiet is-small" data-act="add-feat" data-kind="bar"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>Bar</span></button>
-            <button type="button" class="button is-quiet is-small" data-act="add-feat" data-kind="entrance"><svg class="icon" aria-hidden="true"><use href="#i-door"/></svg><span>Entrance</span></button>
-          </div>
-          <div class="build-more">
-            <button type="button" class="text-button" data-act="arrange-rows"><svg class="icon" aria-hidden="true"><use href="#i-rows"/></svg>Put every round table on, in rows</button>
-            <button type="button" class="text-button is-danger" data-act="clear-room"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Clear the map</button>
-          </div>
-          <div class="confirm" id="clear-confirm" hidden></div>
-          <div class="build-bg" id="build-bg"></div>
-          <input type="file" id="bg-file" accept="image/*" class="visually-hidden" tabindex="-1" aria-label="The hotel's floor plan, as a photo or screenshot">
+        <div class="hall-key" id="hall-key"></div>
+        <div class="plan-wrap" id="plan-wrap">
+          <svg id="floor" class="hall-map is-live" viewBox="16 150 900 1060" role="group" aria-label="The Centrium Ballroom, with every table"></svg>
+          <div class="hall-card" id="hall-card" role="dialog" aria-label="Who sits at this table" hidden></div>
         </div>
-        <p class="phone-note">Moving things on the map is easier on a computer, where the hall is bigger.</p>
-        <p class="r-hint" id="r-hint"></p>
-        <div class="plan-wrap"><svg id="floor" viewBox="0 0 900 1040" role="group" aria-label="The hall, with everything in it"></svg></div>
         <div class="r-foot">
           <button type="button" class="button is-quiet is-small" data-act="plan-png"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download this map as a picture</span></button>
-          <p class="help">To send to the hotel on WhatsApp.</p>
+          <p class="help">Every table's number and whose side it's for, to send on WhatsApp.</p>
         </div>
       </section>
-      <aside class="sheet panel" id="panel" aria-live="polite" aria-label="What you picked"></aside>
+      <aside class="sheet panel" id="panel" aria-live="polite" aria-label="Who sits where"></aside>
     </div>
   </div>
 </div>

@@ -99,17 +99,14 @@ class PageTests(TablesTestCase):
         self.assertIsNone(boot['newSince'])
         self.assertEqual(self.client.get(reverse('couple:tables_send')).status_code, 200)
 
-    def test_the_hall_map_tab_is_there_only_while_the_map_is_on(self):
-        # Off to start with: the tab is hidden, and its address opens the seating chart.
-        hall = self.client.get(reverse('couple:tables_hall'))
-        self.assertContains(hall, 'data-view="hall" aria-selected="false" hidden')
-        self.assertEqual(boot_of(hall)['view'], 'seat')
-        self.assertFalse(boot_of(hall)['state']['settings']['mapOn'])
-        self.assertContains(hall, 'data-act="settings"')
-        TablePlan.objects.filter(pk=1).update(map_on=True)
+    def test_the_hall_map_tab_is_always_there(self):
+        # The map is the hotel's own plan of the hall, so its tab is there whether or not guests see it.
         hall = self.client.get(reverse('couple:tables_hall'))
         self.assertNotContains(hall, 'data-view="hall" aria-selected="false" hidden')
+        self.assertContains(hall, 'class="hall-map is-live"')
         self.assertEqual(boot_of(hall)['view'], 'hall')
+        TablePlan.objects.filter(pk=1).update(map_on=False, show_map=False)
+        self.assertEqual(boot_of(self.client.get(reverse('couple:tables_hall')))['view'], 'hall')
 
     def test_guests_who_said_yes_since_the_last_visit_are_new(self):
         self.client.get(reverse('couple:tables'))
@@ -258,25 +255,32 @@ class SettingsTests(TablesTestCase):
         self.settings_({'fade': 5})
         self.assertEqual(TablePlan.current().floor_fade, .8)
 
-    def test_the_map_is_off_until_switched_on(self):
+    def test_guests_see_the_hall_until_it_is_hidden(self):
+        # On from the start: the map is the hotel's own plan.
+        plan = TablePlan.current()
+        self.assertEqual((plan.map_on, plan.show_map), (True, True))
+        self.assertTrue(plan_of(self.client)['settings']['map'])
+        # Hidden in Settings, both switches go off and guests stop seeing it.
+        self.assertEqual(self.settings_({'mapOn': False}).json()['settings']['map'], False)
         plan = TablePlan.current()
         self.assertEqual((plan.map_on, plan.show_map), (False, False))
-        self.assertEqual(plan_of(self.client)['settings']['mapOn'], False)
-        # Guests can't be shown a map the couple aren't using.
+        # One switch alone never shows it again.
         self.settings_({'map': True})
         self.assertFalse(TablePlan.current().show_map)
         settings = self.settings_({'mapOn': True, 'map': True}).json()['settings']
         self.assertEqual((settings['mapOn'], settings['map']), (True, True))
-        # Switched off, guests stop seeing it; switched on again, the couple are asked afresh.
-        self.assertEqual(self.settings_({'mapOn': False}).json()['settings']['map'], False)
-        plan = TablePlan.current()
-        self.assertEqual((plan.map_on, plan.show_map), (False, False))
-        self.settings_({'mapOn': True})
-        plan = TablePlan.current()
-        self.assertEqual((plan.map_on, plan.show_map), (True, False))
-        # Even if the switch for guests were left on in the database, an unused map is never theirs.
+        # Even if the switch for guests were left on in the database, a map switched off is never theirs.
         TablePlan.objects.filter(pk=1).update(map_on=False, show_map=True)
         self.assertFalse(plan_of(self.client)['settings']['map'])
+
+    def test_a_plan_kept_before_the_hotels_map_is_switched_on_once(self):
+        # The migration that made the map the hotel's own turns guests' map on for the plan already kept.
+        from importlib import import_module
+        from django.apps import apps
+        TablePlan.objects.filter(pk=1).update(map_on=False, show_map=False)
+        import_module('guests.migrations.0007_hotel_hall_map').show_the_hall(apps, None)
+        plan = TablePlan.current()
+        self.assertEqual((plan.map_on, plan.show_map), (True, True))
 
     def test_the_hotels_plan_is_kept_and_served(self):
         picture = 'data:image/png;base64,' + base64.b64encode(b'\x89PNG\r\n\x1a\nfake').decode()
@@ -302,7 +306,7 @@ class SendTests(TablesTestCase):
         self.assertTrue(response['Location'].startswith('https://api.whatsapp.com/send?phone=94770000001&text='))
         text = unquote(response['Location'])
         self.assertIn('Your table: Table 1\nWe\'ve kept 2 seats for you there.', text)
-        self.assertIn('See who you’re sitting with 👇\nhttp://testserver/?name=Sunil+and+Kamala#table', text)
+        self.assertIn('See where it is in the Centrium Ballroom 👇\nhttp://testserver/?name=Sunil+and+Kamala#table', text)
         self.sunil.refresh_from_db()
         self.assertEqual(self.sunil.table_sent_number, 1)
         self.assertIsNotNone(self.sunil.table_sent_at)
@@ -341,12 +345,12 @@ class SendTests(TablesTestCase):
 
     def test_the_message_promises_a_map_only_while_guests_see_one(self):
         message = lambda: self.client.get(reverse('couple:tables_message', args=[self.sunil.pk])).json()['text']
+        self.assertIn('See where it is in the Centrium Ballroom', message())
+        TablePlan.objects.filter(pk=1).update(map_on=False, show_map=False)
         self.assertNotIn('Centrium Ballroom', message())
-        # Said to match the hall, but the map switched off in Settings.
+        # One switch alone is not enough.
         TablePlan.objects.filter(pk=1).update(show_map=True)
         self.assertNotIn('Centrium Ballroom', message())
-        TablePlan.objects.filter(pk=1).update(map_on=True, show_map=True)
-        self.assertIn('See where it is in the Centrium Ballroom', message())
 
     def test_the_greeting_fits_when_it_is_sent(self):
         guest, table_ = Guest(name='Nimal', people=1), Table(number=4)
@@ -385,7 +389,8 @@ class GuestPageTests(TablesTestCase):
         self.reveal()
         data = invite_data(self.client.get(f'/{self.sunil.code}'))
         self.assertEqual(data['table'], {'number': 1, 'people': 2, 'couple': False,
-                                         'mates': [{'name': 'The Perera family', 'si': 'The Perera family'}]})
+                                         'mates': [{'name': 'The Perera family', 'si': 'The Perera family'}],
+                                         'map': {'mine': 1}})
         # Tablemates are names only: never a phone number, a side or anything else.
         self.assertNotIn('94770000002', json.dumps(data))
         unseated = invite_data(self.client.get('/?name=Nimal'))
@@ -395,24 +400,31 @@ class GuestPageTests(TablesTestCase):
 
     def test_tablemates_and_the_map_follow_the_couples_switches(self):
         self.reveal(show_mates=False)
-        self.assertNotIn('mates', invite_data(self.client.get(f'/{self.sunil.code}'))['table'])
-        # Said to match the hall, but the map switched off in Settings: still no map.
-        self.reveal(show_map=True)
-        self.assertNotIn('map', invite_data(self.client.get(f'/{self.sunil.code}'))['table'])
-        self.reveal(map_on=True, show_map=True)
-        room = invite_data(self.client.get(f'/{self.sunil.code}'))['table']['map']
-        self.assertEqual(room['mine'], 't1')
-        self.assertEqual({t['key'] for t in room['tables']}, {'couple', 't1', 't2'})
-        self.assertEqual(room['items'][0]['kind'], 'entrance')
-        self.assertNotIn('Perera', json.dumps(room))
-
-    def test_a_table_not_put_on_the_map_gives_no_map(self):
-        # Tables made for seating are not on the map until the couple put them there.
-        Table.objects.filter(key='t1').update(x=None, y=None)
-        self.reveal(map_on=True, show_map=True)
         data = invite_data(self.client.get(f'/{self.sunil.code}'))['table']
-        self.assertEqual(data['number'], 1)
+        self.assertNotIn('mates', data)
+        # The hall is the hotel's own plan, drawn on the page: all the page is told is which table is theirs.
+        self.assertEqual(data['map'], {'mine': 1})
+        self.reveal(map_on=False, show_map=False)
+        self.assertNotIn('map', invite_data(self.client.get(f'/{self.sunil.code}'))['table'])
+        self.reveal(map_on=False, show_map=True)
+        self.assertNotIn('map', invite_data(self.client.get(f'/{self.sunil.code}'))['table'])
+
+    def test_the_couples_table_is_the_head_table(self):
+        Guest.objects.filter(pk=self.nimal.pk).update(table=Table.objects.get(key='couple'))
+        self.reveal()
+        data = invite_data(self.client.get(f'/{self.nimal.code}'))['table']
+        self.assertTrue(data['couple'])
+        self.assertEqual(data['map'], {'mine': 0})
+
+    def test_a_table_the_hotels_plan_does_not_have_gives_no_map(self):
+        # The hotel's plan has Tables 1 to 22; where a table stood on the old hand-built map plays no part.
+        Table.objects.filter(key='t1').update(number=23)
+        self.reveal()
+        data = invite_data(self.client.get(f'/{self.sunil.code}'))['table']
+        self.assertEqual(data['number'], 23)
         self.assertNotIn('map', data)
+        Table.objects.filter(key='t1').update(number=22, x=None, y=None)
+        self.assertEqual(invite_data(self.client.get(f'/{self.sunil.code}'))['table']['map'], {'mine': 22})
 
     def test_the_plain_invitation_points_to_the_board_on_the_day(self):
         self.assertNotIn('board', invite_data(self.client.get('/')))
@@ -447,12 +459,12 @@ class DownloadTests(TablesTestCase):
         # Each table says whose side it is for, from who sits there.
         self.assertContains(page, '<p class="ptable-side">Bride’s side</p>', html=False)
         self.assertContains(page, '<p class="ptable-side">Groom’s side</p>', html=False)
-        # The map of the hall only goes to the hotel while the couple use one and have said it matches the hall.
-        self.assertNotContains(page, 'id="plan"')
-        TablePlan.objects.filter(pk=1).update(show_map=True)
-        self.assertNotContains(self.client.get(reverse('couple:tables_hotel')), 'id="plan"')
-        TablePlan.objects.filter(pk=1).update(map_on=True, show_map=True)
-        self.assertContains(self.client.get(reverse('couple:tables_hotel')), 'id="plan"')
+        # The hotel's own plan of the hall heads the list, with whose side each table is for and how full it is.
+        self.assertContains(page, 'id="plan"')
+        hall = json.loads(page.content.decode().split('<script id="hall" type="application/json">')[1].split('</script>')[0])
+        self.assertEqual(hall, {'0': {'side': '', 'count': 3, 'seats': 2}, '1': {'side': 'bride', 'count': 2, 'seats': 10},
+                                '2': {'side': 'groom', 'count': 4, 'seats': 10}})
+        self.assertNotIn('Perera', json.dumps(hall))
         book = load_workbook(BytesIO(self.client.get(reverse('couple:tables_hotel_sheet')).content))
         rows = [[cell.value for cell in row] for row in book['Who sits where'].iter_rows(min_row=2)]
         self.assertEqual(rows, [['Top table', 'Naveen & Dulanjani', 2], ['Top table', 'Nimal', 1],

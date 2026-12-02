@@ -1,6 +1,6 @@
 """The Tables page, under /admin/tables/: seating everyone who said yes, sending each guest their table
-number, the map of the hall (off until the couple switch it on in Settings, and shown to guests only once
-they say it matches), and the lists for the hotel and the entrance board.
+number, the map of the hall (Avenra Gardens' own plan of the Centrium Ballroom, drawn by table-map.js, which
+guests see on their invitation while Settings says they do), and the lists for the hotel and the entrance board.
 
 The page itself (static/guests/tables.js) holds the plan while it is used and sends all of it after each
 change (save); seating.py checks it and keeps it. Every address here needs the couple's sign-in and code.
@@ -54,11 +54,8 @@ def page(request, view='seat'):
     since = seen.get(str(request.user.pk))
     seen[str(request.user.pk)] = timezone.now().isoformat()
     TablePlan.objects.filter(pk=plan.pk).update(seen=seen)
-    if view == 'hall' and not plan.map_on:
-        view = 'seat'  # the Hall map tab is only there while the map is switched on
     return render(request, 'couple/tables.html', {
         'section': 'tables',
-        'map_on': plan.map_on,
         'boot': {
             'state': {**data, 'stamp': seating.stamp(data)},
             'newSince': since,
@@ -106,8 +103,9 @@ def save(request):
 @require_POST
 @couple_only
 def plan_settings(request):
-    """When tables appear on guests' links, whether guests see who they sit with, whether the couple use a
-    map of the hall at all, whether guests see it, and how faint the hotel's plan lies under the room."""
+    """When tables appear on guests' links, whether guests see who they sit with, and whether they see the map
+    of the hall (mapOn and map together; mapOn false hides it). fade is kept for pages opened before the map
+    was the hotel's own plan."""
     data = _json(request)
     if not isinstance(data, dict):
         return JsonResponse({'error': 'unreadable'}, status=400)
@@ -213,15 +211,15 @@ def _waiting():
 
 @couple_only
 def hotel(request):
-    """For Avenra Gardens: every table with who sits there, how many, and whose side it is for, ready to
-    print or save as a PDF. The map of the hall goes on it only once the couple have said it matches the
-    hall (the same switch that shows it to guests): a map that might not be the hall would only send the
-    hotel the wrong way."""
+    """For Avenra Gardens: their own plan of the hall with every table's number and whose side it is for,
+    then every table with who sits there, how many, and whose side it is for, ready to print or save as a PDF."""
     tables = _seated()
-    plan = TablePlan.current()
     return render(request, 'couple/tables_hotel.html', {
         'tables': tables, 'people': sum(table.count for table in tables), 'waiting': _waiting(),
-        'room': seating.room(plan, tables) if plan.guests_see_map else None, 'printed': timezone.localtime(),
+        'hall': {table.number if not table.is_couple else 0: {
+            'side': '' if table.is_couple else seating.table_side(table.here), 'count': table.count, 'seats': table.seats,
+        } for table in tables if table.is_couple or table.number in seating.HALL_NUMBERS},
+        'printed': timezone.localtime(),
     })
 
 

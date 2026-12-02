@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="{% static 'guests/print.css' %}?v={{ asset_version }}">
 </head>
 <body class="print-page">
-  {% comment %}For the hotel: every table with who sits there, how many and whose side it is for, after the map of the
-     hall once the couple use one and have said it matches the hall. Printed or saved as a PDF from here.{% endcomment %}
+  {% comment %}For the hotel: their own plan of the hall with every table's number and whose side it is for, then
+     every table with who sits there, how many and whose side it is for. Printed or saved as a PDF from here.{% endcomment %}
   <header class="print-head">
     <div>
       <p class="eyebrow">For Avenra Gardens · Centrium Ballroom</p>
@@ -23,10 +23,10 @@
       <a href="{% url 'couple:tables' %}">Back to Tables</a>
     </div>
   </header>
-  {% if room.tables %}
+  {% if tables %}
     <figure class="print-plan">
-      <svg id="plan" viewBox="0 0 900 1040" role="img" aria-label="Our map of the hall, with every table's number"></svg>
-      <figcaption>Our map of the hall. Every table has its number on it, as on the stands.</figcaption>
+      <svg id="plan" class="hall-map" viewBox="16 150 900 1060" role="img" aria-label="Your floor plan of the hall, with every table's number and whose side it is for"></svg>
+      <figcaption>Your floor plan for 7 December, with whose side each table is for. The line round a table shows how full it is.</figcaption>
     </figure>
   {% endif %}
   {% if tables %}
@@ -43,12 +43,17 @@
   {% else %}
     <p class="print-empty">There are no tables yet.</p>
   {% endif %}
-  {{ room|json_script:"room" }}
+  {{ hall|json_script:"hall" }}
   <script src="/table-map.js?v={{ asset_version }}"></script>
   <script>
     (function(){
-      var svg=document.getElementById('plan'),room=JSON.parse(document.getElementById('room').textContent);
-      if(svg&&window.TableMap)svg.innerHTML=window.TableMap.plan(room,{lang:'en',pid:'hotel'});
+      var svg=document.getElementById('plan'),hall=JSON.parse(document.getElementById('hall').textContent);
+      if(!svg||!window.TableMap)return;
+      svg.innerHTML=window.TableMap.hall({lang:'en',pid:'hotel',info:function(n){
+        var t=hall[n];if(!t)return {state:'off'};
+        var cap=t.seats,p=cap?Math.min(100,Math.round(t.count/cap*100)):100;
+        return {side:t.side,p:p,state:n!==0&&!t.count?'empty':'',over:t.count>cap};
+      }});
     })();
   </script>
 </body>

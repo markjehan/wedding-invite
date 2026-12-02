@@ -23,7 +23,11 @@ from .models import REVEAL_AT, Guest, RoomItem, Table, TableNote, TablePlan
 from .templatetags.phone import phone as written
 
 MAX_TABLES = 100
-ROOM_W, ROOM_H = 900, 1040  # the room plan's own units
+ROOM_W, ROOM_H = 900, 1040  # the units pages from before the hotel's plan placed tables in
+# The tables on Avenra Gardens' plan of the Centrium Ballroom for 7 December, by number; table-map.js draws
+# the same hall. The couple's own table is the hotel's head table. A table numbered beyond these is not in
+# the hall the hotel drew, so its guests get their number without a map.
+HALL_NUMBERS = frozenset(range(1, 23))
 KEY = re.compile(r'[A-Za-z0-9_-]{1,24}')
 KINDS = {kind for kind, _ in RoomItem.KINDS}
 TURNS = {0, 90, 180, 270}
@@ -274,16 +278,9 @@ def apply(data):
     return current
 
 
-def room(plan, tables=None):
-    """The room as a guest's map draws it: where every table and every piece is, and nothing about anyone."""
-    return {
-        'size': plan.table_size,
-        'tables': [{'key': table.key, 'n': table.number, 'seats': table.seats, 'shape': table.shape, 'x': table.x,
-                    'y': table.y, 'rot': table.turn, 'couple': table.is_couple}
-                   for table in (tables if tables is not None else Table.objects.all()) if table.x is not None],
-        'items': [{'key': item.key, 'kind': item.kind, 'x': item.x, 'y': item.y, 'k': item.size, 'rot': item.turn}
-                  for item in RoomItem.objects.order_by('pk')],
-    }
+def on_the_hall(table):
+    """Whether this table stands in the hall as the hotel drew it."""
+    return table.is_couple or table.number in HALL_NUMBERS
 
 
 def for_guest(guest, preview=False):
@@ -291,8 +288,9 @@ def for_guest(guest, preview=False):
 
     Only for a guest who said yes, and only from the moment the tables appear (plan.reveal_at), except
     for the couple themselves, signed in, looking at a guest's link before then (preview). Their
-    tablemates are names only, and the map only while the couple use one, once they have said it matches
-    the hall, and once their table has been put on it.
+    tablemates are names only. The map of the hall is the hotel's own plan, drawn on the page; all it needs
+    is which table is theirs (0 for the couple's), and it comes only while Settings says guests see it and
+    only for a table the hotel's plan has.
     """
     if guest.reply != 'yes':
         return None
@@ -310,8 +308,8 @@ def for_guest(guest, preview=False):
     if plan.show_mates:
         block['mates'] = [{'name': mate.name, 'si': mate.name_si or mate.name}
                           for mate in Guest.objects.filter(table=table, reply='yes').exclude(pk=guest.pk).order_by('name')]
-    if plan.guests_see_map and table.x is not None:
-        block['map'] = {**room(plan), 'mine': table.key}
+    if plan.guests_see_map and on_the_hall(table):
+        block['map'] = {'mine': 0 if table.is_couple else table.number}
     return block
 
 

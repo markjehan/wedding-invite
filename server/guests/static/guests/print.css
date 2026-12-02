@@ -22,7 +22,7 @@ h1,h2,p{margin:0}
 .print-warn{color:#953f2a;font-weight:600}
 .print-empty{padding:40px 0;text-align:center;color:var(--soft)}
 .print-plan{margin:0 auto 26px;display:grid;justify-items:center;gap:8px;break-inside:avoid;page-break-inside:avoid}
-.print-plan svg{display:block;width:100%;max-width:560px;height:auto;border:1px solid var(--rule);border-radius:10px;background:#fff}
+.print-plan svg{display:block;width:100%;max-width:620px;height:auto;border:1px solid var(--rule);border-radius:10px;background:#fff}
 .print-plan figcaption{font-size:13px;color:var(--soft)}
 .print-tables{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 .ptable{display:grid;gap:2px;align-content:start;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:#fff;font-size:14px;break-inside:avoid;page-break-inside:avoid}
@@ -30,14 +30,8 @@ h1,h2,p{margin:0}
 .ptable p span{color:var(--soft);font-variant-numeric:tabular-nums}
 .ptable-head{padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--rule)}
 .ptable .ptable-side{display:block;margin:-1px 0 3px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
-/* The plan, drawn by table-map.js */
-.p-room{fill:#fffcf5;stroke:var(--line);stroke-width:2}.p-inner{fill:none;stroke:var(--rule)}
-.p-stage{fill:#f2eadb;stroke:var(--line);stroke-width:1.5}.p-dance{stroke:var(--line);stroke-width:1.2}
-.pq-a{fill:#f6eee0}.pq-b{fill:#efe4cf}.p-gap{fill:#fffcf5}.p-door{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 4}.f-hit{fill:none}
-.gp-label{font:600 26px Manrope,sans-serif;letter-spacing:.12em;fill:#8a765a;text-anchor:middle}
-.gp-tbl .disc{fill:#fffcf5;stroke:var(--gold);stroke-width:2.5}.gp-tbl .num{font:400 38px Figures,Georgia,serif;fill:var(--ink);text-anchor:middle}
-.gp-bar{fill:#fffcf5;stroke:var(--gold);stroke-width:3}.gp-names{font:400 26px Italiana,Georgia,serif;fill:var(--action);text-anchor:middle}
-.gp-tip{display:none}
+/* The hall is drawn by table-map.js, in its own look; printed, it keeps its colours. */
+.print-plan .hall-map{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 
 /* The seating board */
 .board-page{max-width:1200px}
