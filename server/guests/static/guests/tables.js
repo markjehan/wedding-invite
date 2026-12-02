@@ -670,7 +670,7 @@ function sendRow(g,kind,next){
 function renderTicks(){
   const box=$('#ticks');if(!box)return;
   const had=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:null;
-  const tick=(id,on,title,text)=>`<label class="tick${on?' is-on':''}" for="${id}"><input type="checkbox" id="${id}"${on?' checked':''}><span class="tick-box" aria-hidden="true">${icon('i-check')}</span><span class="tick-text"><b>${title}</b><span>${text}</span></span></label>`;
+  const tick=(id,on,title,text)=>`<label class="show-tick${on?' is-on':''}" for="${id}"><input type="checkbox" id="${id}"${on?' checked':''}><span class="show-tick-box" aria-hidden="true">${icon('i-check')}</span><span class="show-tick-text"><b>${title}</b><span>${text}</span></span></label>`;
   box.innerHTML=tick('tick-mates',!!S.mates,'Show guests who else is at their table','Ticked, each guest’s invitation lists the names at their table. Left unticked, they see only their own table.')
     +tick('tick-map',!!S.map,'Show guests the map of the hall','Their table lit up in gold: on their invitation, and as a picture with their WhatsApp message.');
   if(had&&ui.keyboard){const el=$('#'+had);el&&el.focus({preventScroll:true});}
