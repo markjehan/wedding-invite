@@ -68,6 +68,28 @@ def when(moment, lang='en'):
     return f'{clock} {"am" if local.hour < 12 else "pm"} on {WEEKDAYS["en"][local.weekday()]} {local.day} {MONTHS["en"][local.month - 1]}'
 
 
+# The latest a couple can choose for guests to see their tables: the end of the wedding day.
+LAST_REVEAL = datetime(2026, 12, 7, 23, 59, tzinfo=COLOMBO)
+
+
+def reveal_moment(value, now=None):
+    """When guests start seeing their tables, from what the couple chose: a key of REVEALS, 'now', or a date
+    and time written 'YYYY-MM-DDTHH:MM' in Colombo time, up to the end of the wedding day. None if it is none
+    of those. A time already past shows the tables straight away, the same as 'now'."""
+    now = now or timezone.now()
+    if not isinstance(value, str):
+        return None
+    if value in REVEALS:
+        return REVEALS[value]
+    if value == 'now':
+        return now.replace(second=0, microsecond=0)
+    try:
+        moment = datetime.strptime(value, '%Y-%m-%dT%H:%M').replace(tzinfo=COLOMBO)
+    except ValueError:
+        return None
+    return moment if moment <= LAST_REVEAL else None
+
+
 def reveal_choice(plan):
     """Which of REVEALS the plan is set to, or '' for a time set some other way."""
     return next((key for key, moment in REVEALS.items() if moment == plan.reveal_at), '')
@@ -141,7 +163,7 @@ def state(plan=None):
             'repliedAt': _iso(guest.replied_at), 'path': path_of(guest),
         } for guest in Guest.objects.filter(reply='yes').order_by('name')],
         'waiting': waiting,
-        'settings': {'reveal': reveal_choice(plan), 'revealWords': when(plan.reveal_at), 'revealAt': _iso(plan.reveal_at),
+        'settings': {'reveal': reveal_choice(plan), 'revealWords': when(plan.reveal_at), 'revealAt': _iso(plan.reveal_at), 'revealLocal': plan.reveal_at.astimezone(COLOMBO).strftime('%Y-%m-%dT%H:%M'),
                      'revealed': plan.revealed(), 'mates': plan.show_mates, 'map': plan.guests_see_map, 'mapOn': plan.map_on,
                      'floor': plan.floor_version if plan.floor_image else 0, 'fade': plan.floor_fade},
         'notes': [{'id': note.pk, 'text': note.text}

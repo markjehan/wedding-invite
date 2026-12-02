@@ -623,6 +623,25 @@ function renderReveal(){
   $('#reveal-line').innerHTML=S.revealed
     ?'Guests can see their table on their invitation <b>now</b>.'
     :`Guests see their table on their invitation from <b>${esc(S.revealWords)}</b>. Until then it looks just as it does today.`;
+  renderWhen();
+}
+// The couple choose when guests see their table, in plain view: straight away (asked twice, as it shows
+// every guest at once), or a day and time of their own. Shown already, they can put it back to later.
+function renderWhen(){
+  const box=$('#reveal-when');if(!box)return;
+  // The page redraws itself as things change; an open question, or a time half chosen, is left as it is.
+  if(ui.whenAsk&&box.dataset.ask===ui.whenAsk)return;
+  box.dataset.ask=ui.whenAsk||'';
+  const had=document.activeElement&&box.contains(document.activeElement)?document.activeElement.dataset.act||document.activeElement.id:null;
+  const pad=n=>String(n).padStart(2,'0'),c=new Date(Date.now()+5.5*3600e3);
+  const nowLocal=`${c.getUTCFullYear()}-${pad(c.getUTCMonth()+1)}-${pad(c.getUTCDate())}T${pad(c.getUTCHours())}:${pad(c.getUTCMinutes())}`;
+  let h='';
+  if(ui.whenAsk==='now')h=`<div class="when-ask"><p><b>Show every guest their table now?</b> Everyone who said yes will see their table as soon as they open their link.</p><div class="when-row"><button type="button" class="button" data-act="when-now-yes">Yes, show them now</button><button type="button" class="button is-quiet" data-act="when-cancel">Cancel</button></div></div>`;
+  else if(ui.whenAsk==='pick')h=`<div class="when-ask"><label class="set-q" for="when-at">Show guests their table from</label><input class="pick when-at" type="datetime-local" id="when-at" min="${nowLocal}" max="2026-12-07T23:59" value="${S.revealed?nowLocal:esc(S.revealLocal||'')}"><p class="help">Sri Lanka time. Until then their invitation looks just as it does today.</p><div class="when-row"><button type="button" class="button" data-act="when-pick-save">Save this time</button><button type="button" class="button is-quiet" data-act="when-cancel">Cancel</button></div></div>`;
+  else h=`<div class="when-row">${S.revealed?'':'<button type="button" class="button" data-act="when-now">Show guests their table now</button>'}<button type="button" class="button is-quiet" data-act="when-pick">${S.revealed?'Hide it until a time I choose':'Choose a day and time'}</button></div>`;
+  box.innerHTML=h;
+  if(had){const el=box.querySelector(`[data-act="${had}"]`)||$('#'+had);el&&el.focus({preventScroll:true});}
+  else if(ui.whenAsk){const el=box.querySelector('#when-at,[data-act="when-now-yes"]');el&&el.focus({preventScroll:true});}
 }
 
 /* ---------- Settings: when guests see their table, whether they see who they sit with, and the map ---------- */
@@ -955,6 +974,14 @@ const ACT={
   'map-hide':()=>{saveSettings({mapOn:false});toast('The map is hidden from guests. They still get their table number.',false);},
   'pv-again':()=>{if(pvPlay)pvPlay();},
   settings:()=>openSettings(),
+  'when-now':()=>{ui.whenAsk='now';renderWhen();},
+  'when-pick':()=>{ui.whenAsk='pick';renderWhen();},
+  'when-cancel':()=>{ui.whenAsk=null;renderWhen();},
+  'when-now-yes':async()=>{ui.whenAsk=null;if(await saveSettings({reveal:'now'}))toast('Done. Every guest who said yes can now see their table on their link.',false);},
+  'when-pick-save':async()=>{
+    const v=$('#when-at')?.value;if(!v){$('#when-at')?.focus();return;}
+    ui.whenAsk=null;if(await saveSettings({reveal:v}))toast(S.revealed?'Saved. Guests can see their table now.':`Saved. Guests see their table from ${S.revealWords}.`,false);
+  },
   downloads:()=>openDownloads(),
   'plan-png':()=>planPicture(),
   'preview-message':el=>previewMessage(el.dataset.guest?+el.dataset.guest:null),

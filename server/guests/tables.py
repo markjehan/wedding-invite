@@ -111,9 +111,11 @@ def plan_settings(request):
         return JsonResponse({'error': 'unreadable'}, status=400)
     plan, fields = TablePlan.current(), []
     if 'reveal' in data:
-        if data['reveal'] not in seating.REVEALS:
-            return JsonResponse({'error': 'refused', 'why': 'not one of the times offered'}, status=400)
-        plan.reveal_at = seating.REVEALS[data['reveal']]
+        # One of the times offered, 'now', or a date and time the couple chose ('2026-12-06T19:30', Colombo time).
+        moment = seating.reveal_moment(data['reveal'])
+        if moment is None:
+            return JsonResponse({'error': 'refused', 'why': 'not a time that can be used'}, status=400)
+        plan.reveal_at = moment
         fields.append('reveal_at')
     if 'mapOn' in data:
         plan.map_on = data['mapOn'] is True

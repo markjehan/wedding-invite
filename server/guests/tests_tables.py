@@ -255,6 +255,19 @@ class SettingsTests(TablesTestCase):
         self.settings_({'fade': 5})
         self.assertEqual(TablePlan.current().floor_fade, .8)
 
+    def test_the_couple_can_show_tables_now_or_at_a_time_they_choose(self):
+        response = self.settings_({'reveal': 'now'})
+        self.assertTrue(response.json()['settings']['revealed'])
+        self.assertTrue(TablePlan.current().revealed())
+        # A day and time of their own, in Sri Lanka time: guests stop seeing tables until then.
+        response = self.settings_({'reveal': '2026-12-06T19:30'})
+        self.assertEqual(response.json()['settings']['revealWords'], '7.30 pm on Sunday 6 December')
+        self.assertEqual(response.json()['settings']['revealLocal'], '2026-12-06T19:30')
+        # Nothing after the wedding day, and nothing that isn't a time.
+        for wrong in ('2026-12-08T09:00', '6 December', '', None, 5):
+            self.assertEqual(self.settings_({'reveal': wrong}).status_code, 400)
+        self.assertEqual(TablePlan.current().reveal_at.isoformat(), '2026-12-06T14:00:00+00:00')
+
     def test_guests_see_the_hall_until_it_is_hidden(self):
         # On from the start: the map is the hotel's own plan.
         plan = TablePlan.current()
