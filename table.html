@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#f7f2e8">
+  <title>Your table · Naveen &amp; Dulanjani</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Wedding of Naveen &amp; Dulanjani">
+  <meta property="og:image" content="assets/couple/naveen-dulanjani-invite.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Naveen and Dulanjani">
+  <!-- The small page a guest's table message opens: their name, their table, the hall with their table
+       lighting up, and a way into the full invitation. It is served by the server (views._guest_page) in
+       place of the invitation when the link carries ?table=, with the same #invite-data. The words are
+       the invitation's own (i18n.js, table card), in both languages; change them there and here together. -->
+  <style>
+    @font-face{font-family:Italiana;src:url('assets/fonts/italiana-regular.ttf') format('truetype');font-display:swap}
+    @font-face{font-family:Manrope;src:url('assets/fonts/manrope-regular.ttf') format('truetype');font-display:swap}
+    @font-face{font-family:Script;src:url('assets/fonts/pinyon-script.ttf') format('truetype');font-display:swap}
+    @font-face{font-family:Figures;src:url('assets/fonts/julius-sans-one.ttf') format('truetype');font-display:swap}
+    @font-face{font-family:SinhalaSerif;src:url('assets/fonts/noto-serif-sinhala-light.woff') format('woff');font-display:swap}
+    :root{--paper:#f7f2e8;--light:#fffaf2;--line:#c8b58f;--gold:#ae8d55;--ink:#57452f;--action:#785c32;--soft:#8a765a}
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%}
+    body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 Manrope,system-ui,sans-serif;
+      padding:max(20px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
+    html[lang=si] body{font-family:SinhalaSerif,Manrope,system-ui,sans-serif}
+    main{max-width:560px;margin:0 auto;text-align:center}
+    .lang{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
+    .lang button{font:inherit;font-size:14px;color:var(--action);background:none;border:1px solid var(--line);border-radius:99px;padding:6px 14px;min-height:36px;cursor:pointer}
+    .lang button[aria-pressed=true]{background:var(--light);border-color:var(--gold);color:var(--ink)}
+    .couple{font-family:Script,cursive;font-size:clamp(34px,10vw,46px);line-height:1.1;margin:4px 0 0;color:var(--ink);font-weight:400}
+    .couple .amp{font-family:Italiana,serif;font-size:.5em;color:var(--gold);padding:0 .2em}
+    .dear{margin:14px 0 18px;font-size:19px}
+    .ticket{background:var(--light);border:1px solid var(--line);border-radius:18px;padding:22px 20px 20px;box-shadow:0 18px 50px #67513618}
+    .eyebrow{margin:0;font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+    html[lang=si] .eyebrow{letter-spacing:.04em;font-size:15px}
+    .number{margin:2px 0 0;font-family:Figures,Georgia,serif;font-size:clamp(76px,24vw,108px);line-height:1;color:var(--ink)}
+    .with{margin:10px 0 0;font-family:Italiana,Georgia,serif;font-size:26px;line-height:1.25}
+    .seats{margin:10px 0 0;color:var(--soft);font-size:15px}
+    .mates{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px}
+    .mates b{display:block;font-weight:400;color:var(--gold);font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+    .mates span{display:inline-block;margin:2px 8px}
+    .preview{font-size:14px;background:#efe4cf;border-radius:10px;padding:8px 12px;margin:0 0 14px}
+    .find{margin-top:22px}
+    .find h2{font-family:Italiana,Georgia,serif;font-weight:400;font-size:26px;margin:0 0 10px}
+    .table-map{max-width:520px;margin:0 auto;cursor:pointer;--hm-floor:var(--light)}
+    .hint{font-size:14px;color:var(--soft);margin:10px 4px 0}
+    ol{text-align:left;margin:0 auto;max-width:440px;padding-left:22px}
+    ol li{margin:6px 0}
+    .again{font:inherit;font-size:15px;color:var(--action);background:none;border:0;text-decoration:underline;text-underline-offset:3px;padding:10px;min-height:44px;cursor:pointer}
+    .full{display:inline-flex;align-items:center;justify-content:center;margin-top:24px;min-height:50px;padding:12px 26px;border-radius:99px;background:var(--action);color:#fffaf2;text-decoration:none;font-size:16px;letter-spacing:.04em}
+    .full:focus-visible,.lang button:focus-visible,.again:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+    .when{margin:18px 0 0;font-size:14px;color:var(--soft)}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="lang" role="group" aria-label="Language / භාෂාව">
+      <button type="button" data-lang="en" lang="en">English</button>
+      <button type="button" data-lang="si" lang="si">සිංහල</button>
+    </div>
+    <p class="couple" aria-label="Naveen and Dulanjani">Naveen<span class="amp">&amp;</span>Dulanjani</p>
+    <div id="table-page"><p>Your table</p></div>
+  </main>
+  <script src="table-map.js"></script>
+  <script>
+  (()=>{
+    'use strict';
+    const J='‍';
+    // The same words as the invitation's table card (i18n.js), plus the few this page adds.
+    const SAID={
+      en:{dear:n=>`Dear ${n},`,eyebrow:'Your table',number:'Table',withCouple:'With Naveen & Dulanjani, at their own table',
+        seats:p=>p>1?`${p} seats are kept for you here`:'Your seat is kept for you here',mates:'At your table',find:'Find your table',
+        steps:n=>[`Every table has its number on a stand. Look for ${n}.`,'The seating board at the entrance shows every table.','The hotel staff at the welcome desk will show you the way.'],
+        coupleStep:'Your seats are at Naveen & Dulanjani’s own table.',
+        hint:'Your table glows gold on the hotel’s own plan of the hall. The doors from the corridor are at the foot of the map, and Naveen & Dulanjani sit at the curved head table.',
+        again:'Show me again',tap:'Tap any table to see its number.',map:'Map of the Centrium Ballroom, with your table marked in gold.',
+        notSeated:'Your table is being set. Please ask at the welcome desk at the entrance.',
+        preview:w=>`Only the two of you can see this now. Guests see their table from ${w}.`,
+        full:'Open the full invitation',when:'Monday, 7 December 2026 · Centrium Ballroom, Avenra Gardens, Negombo'},
+      si:{dear:n=>`ආදරණීය ${n},`,eyebrow:'ඔබගේ මේසය',number:'මේස අංකය',withCouple:'නවීන් සහ දුලංජනී සමඟ, ඔවුන්ගේම මේසයේ',
+        seats:p=>p>1?`මෙහි ඔබ වෙනුවෙන් ආසන ${p}ක් වෙන් කර ඇත`:'මෙහි ඔබ වෙනුවෙන් ආසනයක් වෙන් කර ඇත',mates:'ඔබගේ මේසයේ',find:'ඔබගේ මේසය සොයා ගන්න',
+        steps:n=>[`සෑම මේසයකම අංකය පුවරුවක සඳහන් වේ. ${n} අංකය සොයන්න.`,`ප්${J}රවේශය අසල ඇති ආසන සැලැස්මේ සියලු මේස පෙන්වා ඇත.`,'පිළිගැනීමේ මේසයේ සිටින හෝටල් කාර්ය මණ්ඩලය ඔබට මග පෙන්වනු ඇත.'],
+        coupleStep:'ඔබගේ ආසන නවීන් සහ දුලංජනීගේම මේසයේ ඇත.',
+        hint:'හෝටලයේම ශාලා සැලැස්මේ ඔබගේ මේසය රන්වන් පැහැයෙන් දිලිසෙයි. කොරිඩෝවේ සිට ඇතුළු වන දොරටු සිතියමේ පහළින් ඇති අතර, නවීන් සහ දුලංජනී වාඩි වන්නේ වක්‍ර ප්‍රධාන මේසයේ ය.',
+        again:'නැවත පෙන්වන්න',tap:'ඕනෑම මේසයක් ස්පර්ශ කර එහි අංකය බලන්න.',map:`සෙන්ට්${J}රියම් බෝල් රූම් සිතියම. ඔබගේ මේසය රන්වන් පැහැයෙන් සලකුණු කර ඇත.`,
+        notSeated:`ඔබගේ මේසය සූදානම් කෙරෙමින් පවතී. කරුණාකර ප්${J}රවේශයේ ඇති පිළිගැනීමේ මේසයෙන් විමසන්න.`,
+        preview:w=>`මෙය දැන් දැකිය හැක්කේ ඔබ දෙදෙනාට පමණි. අමුත්තන්ට ඔවුන්ගේ මේසය ${w} සිට පෙනේ.`,
+        full:'සම්පූර්ණ ආරාධනාව විවෘත කරන්න',when:'2026 දෙසැම්බර් 7 සඳුදා · සෙන්ට්‍රියම් බෝල් රූම්, අවෙන්රා ගාඩන්ස්, මීගමුව'}
+    };
+    const me=(()=>{try{return JSON.parse(document.getElementById('invite-data').textContent)}catch{return null}})()||{};
+    const mine=me.table,box=document.getElementById('table-page');
+    // The full invitation is the same link without ?table=.
+    const full=(()=>{const u=new URL(location.href);u.searchParams.delete('table');u.hash='';return u.pathname+u.search;})();
+    const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let lang='en';try{const l=localStorage.getItem('nd-language');if(l==='si'||l==='en')lang=l;}catch{}
+    let played=false,replay=null;
+    const paint=()=>{
+      const S=SAID[lang],M=window.TableMap;
+      document.documentElement.lang=lang;
+      document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+      const name=lang==='si'&&me.nameSi?me.nameSi:me.name;
+      let h=name?`<p class="dear">${esc(S.dear(name))}</p>`:'';
+      if(!mine){h+=`<div class="ticket"><p class="seats">${esc(S.notSeated)}</p></div>`;}
+      else{
+        if(mine.preview)h+=`<p class="preview">${esc(S.preview(mine.preview[lang]))}</p>`;
+        if(mine.number==null)h+=`<div class="ticket"><p class="eyebrow">${esc(S.eyebrow)}</p><p class="seats">${esc(S.notSeated)}</p></div>`;
+        else{
+          const mates=(mine.mates||[]).map(m=>lang==='si'?m.si:m.name);
+          h+=`<div class="ticket"><p class="eyebrow">${esc(S.eyebrow)}</p>`
+            +(mine.couple?`<p class="with">${esc(S.withCouple)}</p>`:`<p class="number"><span style="position:absolute;left:-9999px">${esc(S.number)} </span>${mine.number}</p>`)
+            +`<p class="seats">${esc(S.seats(mine.people))}</p>`
+            +(mates.length?`<div class="mates"><b>${esc(S.mates)}</b>${mates.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:'')+'</div>';
+          h+=`<div class="find"><h2>${esc(S.find)}</h2>`;
+          const onMap=mine.map&&M&&M.find(mine.map.mine);
+          if(onMap)h+=`<svg class="hall-map table-map" viewBox="${M.VIEWBOX}" role="img" aria-label="${esc(S.map)}">${M.hall({lang,mine:mine.map.mine,pid:'guest'})}</svg>`
+            +`<button type="button" class="again">${esc(S.again)}</button><p class="hint">${esc(S.hint)}</p><p class="hint">${esc(S.tap)}</p>`;
+          else{const steps=mine.couple?[S.coupleStep,...S.steps(0).slice(1)]:S.steps(mine.number);h+=`<ol>${steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`;}
+          h+='</div>';
+        }
+      }
+      h+=`<a class="full" href="${esc(full)}">${esc(S.full)}</a><p class="when">${esc(S.when)}</p>`;
+      box.innerHTML=h;
+      const svg=box.querySelector('.hall-map');
+      if(svg)replay=M.reveal(svg,{wait:!played,instant:played,onPlay:()=>{played=true;}});
+    };
+    paint();
+    document.querySelector('.lang').addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b||b.dataset.lang===lang)return;
+      lang=b.dataset.lang;try{localStorage.setItem('nd-language',lang);}catch{}paint();
+    });
+    box.addEventListener('click',e=>{
+      if(e.target.closest('.again')){if(replay)replay();return;}
+      const t=e.target.closest('.hm-t'),svg=box.querySelector('.hall-map');
+      if(t&&svg&&mine?.map)window.TableMap.tip(svg,+t.dataset.n,{lang,mine:mine.map.mine});
+    });
+    // The guest opened their link: counted the same way as the invitation counts it.
+    if(me.code){let told=null;try{told=sessionStorage.getItem('opened:'+me.code)}catch{}
+      if(!told){navigator.sendBeacon?.('/'+me.code+'/opened');try{sessionStorage.setItem('opened:'+me.code,'1')}catch{}}}
+  })();
+  </script>
+</body>
+</html>

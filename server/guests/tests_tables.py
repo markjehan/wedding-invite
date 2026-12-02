@@ -306,7 +306,7 @@ class SendTests(TablesTestCase):
         self.assertTrue(response['Location'].startswith('https://api.whatsapp.com/send?phone=94770000001&text='))
         text = unquote(response['Location'])
         self.assertIn('Your table: Table 1\nWe\'ve kept 2 seats for you there.', text)
-        self.assertIn('See where it is in the Centrium Ballroom 👇\nhttp://testserver/?name=Sunil+and+Kamala&table=1#table', text)
+        self.assertIn('See where it is in the Centrium Ballroom 👇\nhttp://testserver/?name=Sunil+and+Kamala&table=1', text)
         self.sunil.refresh_from_db()
         self.assertEqual(self.sunil.table_sent_number, 1)
         self.assertIsNotNone(self.sunil.table_sent_at)
@@ -426,6 +426,21 @@ class GuestPageTests(TablesTestCase):
         self.assertNotIn('map', data)
         Table.objects.filter(key='t1').update(number=22, x=None, y=None)
         self.assertEqual(invite_data(self.client.get(f'/{self.sunil.code}'))['table']['map'], {'mine': 22})
+
+    def test_a_table_link_opens_the_small_table_page(self):
+        self.reveal()
+        page = self.client.get(f'/{self.sunil.code}?table=1').content.decode()
+        self.assertIn('id="table-page"', page)
+        self.assertNotIn('door-intro', page)
+        self.assertEqual(invite_data(self.client.get(f'/{self.sunil.code}?table=1'))['table']['number'], 1)
+        self.assertIn('assets/hall/table-1-v1.jpg', page)
+        # Without ?table= it is the full invitation, doors and all.
+        self.assertIn('door-intro', self.client.get(f'/{self.sunil.code}').content.decode())
+
+    def test_a_table_link_before_the_tables_appear_is_the_invitation(self):
+        page = self.client.get(f'/{self.sunil.code}?table=1').content.decode()
+        self.assertNotIn('id="table-page"', page)
+        self.assertIn('door-intro', page)
 
     def test_the_plain_invitation_points_to_the_board_on_the_day(self):
         self.assertNotIn('board', invite_data(self.client.get('/')))

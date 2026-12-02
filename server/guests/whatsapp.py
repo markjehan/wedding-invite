@@ -60,7 +60,7 @@ def chat_url(guest, link, reminder=False):
 
 # The table message, sent from the Tables page on the morning of the wedding (or the evening before) to
 # everyone who said yes, and the short one for a guest moved after theirs went out. English only, like
-# the invitation. {link} opens their invitation at their table (#table).
+# the invitation. {link} opens a small page with their table (table.html), and from it the invitation.
 TABLE = (
     '{greeting}, {name}! 🌸\n'
     '\n'
