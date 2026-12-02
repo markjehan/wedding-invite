@@ -446,7 +446,7 @@ class GuestPageTests(TablesTestCase):
         self.assertIn('id="table-page"', page)
         self.assertNotIn('door-intro', page)
         self.assertEqual(invite_data(self.client.get(f'/{self.sunil.code}?table=1'))['table']['number'], 1)
-        self.assertIn('assets/hall/table-1-v1.jpg', page)
+        self.assertIn('assets/hall/table-1-v2.jpg', page)
         # Without ?table= it is the full invitation, doors and all.
         self.assertIn('door-intro', self.client.get(f'/{self.sunil.code}').content.decode())
 

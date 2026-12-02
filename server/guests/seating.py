@@ -308,7 +308,7 @@ def on_the_hall(table):
 # The picture for each table, 1200 × 630 as WhatsApp wants it: the hall as the hotel set it with that table
 # lit up in gold, and its number. Made by build_assets/hall_cards/ from the same drawing guests see; a
 # changed picture needs a new name (the files are kept by browsers for a day).
-CARD = 'assets/hall/{}-v1.jpg'
+CARD = 'assets/hall/{}-v2.jpg'
 
 
 def card_name(table):
