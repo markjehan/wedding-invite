@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome · Naveen &amp; Dulanjani</title>
+<style>
+@font-face{font-family:Script;src:url('theme/pinyon-script.ttf') format('truetype')}
+@font-face{font-family:Italiana;src:url('theme/italiana-regular.ttf') format('truetype')}
+@font-face{font-family:Figures;src:url('theme/julius-sans-one.ttf') format('truetype')}
+@font-face{font-family:Manrope;src:url('theme/manrope-regular.ttf') format('truetype')}
+:root{--paper:#f7f2e8;--light:#fffcf5;--gold:#ac8b51;--ink:#58452c;--muted:#776247;--action:#796035;--line:#cab991;
+  --beat:.6s;--bar:2.4s;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink)}
+body{font:15px/1.8 Manrope,sans-serif;cursor:none}
+body.show-cursor{cursor:default}
+
+/* The stage is the letter's own stock: plain cotton paper with the magnolia borders running down
+   both sides, and a fine gold rule set in from the edge, as on the invitation. */
+.stage{position:fixed;inset:0;overflow:hidden;
+  background:linear-gradient(90deg,#fffaf240,#fffaf2c4 14%,#fffaf2d9 50%,#fffaf2c4 86%,#fffaf240),
+    url('theme/paper-flora-left.webp') left top/min(10vw,19vh) auto repeat-y,
+    url('theme/paper-flora-right.webp') right top/min(10vw,19vh) auto repeat-y,
+    url('theme/paper-plain.webp') center/cover,var(--paper)}
+.stage::after{content:'';position:absolute;inset:min(2.2vh,22px);border:1px solid #ac8b5166;pointer-events:none}
+.stage::before{content:'';position:absolute;inset:min(3.1vh,31px);border:1px solid #ac8b5133;pointer-events:none}
+
+.slide{position:absolute;inset:0;display:grid;place-items:center;visibility:hidden}
+.slide.is-on,.slide.is-off{visibility:visible}
+
+/* ---------- The welcome card ---------- */
+.welcome{text-align:center;padding:0 16vw}
+.welcome > *{opacity:0;translate:0 2.4vh;transition:opacity var(--bar) ease,translate calc(var(--bar)*1.25) var(--ease)}
+.welcome .mark{width:min(17vh,150px);margin:0 auto 1.2vh}
+.welcome .lead{font:400 min(2.5vh,1.7vw)/1.6 Italiana,serif;letter-spacing:.42em;text-transform:uppercase;color:var(--muted);margin:0}
+.welcome h1{font:400 min(15vh,9.5vw)/1.15 Script,cursive;color:var(--action);margin:.6vh 0 0;font-weight:400}
+.welcome h1 .amp{display:block;font:400 .3em/1 Italiana,serif;color:var(--gold);margin:-.1em 0 .1em}
+.welcome .rule{width:min(30vh,260px);height:1px;margin:3vh auto 2.6vh;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.welcome .date{font:400 min(3.6vh,2.4vw)/1.4 Figures,sans-serif;letter-spacing:.32em;color:var(--ink);margin:0}
+.welcome .place{font:400 min(2.4vh,1.6vw)/1.6 Italiana,serif;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin:1vh 0 0}
+.slide.is-on .welcome > *{opacity:1;translate:0 0}
+.slide.is-on .welcome > :nth-child(2){transition-delay:calc(var(--beat)*1)}
+.slide.is-on .welcome > :nth-child(3){transition-delay:calc(var(--beat)*2)}
+.slide.is-on .welcome > :nth-child(4){transition-delay:calc(var(--beat)*3)}
+.slide.is-on .welcome > :nth-child(5){transition-delay:calc(var(--beat)*4)}
+.slide.is-on .welcome > :nth-child(6){transition-delay:calc(var(--beat)*5)}
+.slide.is-off .welcome > *{opacity:0;translate:0 -1.2vh;transition-duration:var(--bar),var(--bar);transition-delay:0s}
+
+/* ---------- The prints ----------
+   Each photograph is a print on cotton paper with a torn deckle edge and a pressed plate mark,
+   the same prints as the invitation's gallery. The whole picture always shows: the print takes
+   the photograph's own shape. Two tall prints share the table; a wide one has it alone. */
+.table{display:flex;align-items:center;justify-content:center;gap:min(5vh,3.4vw);padding-bottom:4vh}
+.print{--pad:min(1.9vh,1.3vw);position:relative;opacity:0;rotate:var(--tilt);translate:0 3.5vh;scale:.985;
+  filter:drop-shadow(0 .3vh .3vh #4b371c2e) drop-shadow(0 2.2vh 3.2vh #4b371c2b);
+  transition:opacity var(--bar) ease,translate calc(var(--bar)*1.25) var(--ease),scale calc(var(--bar)*1.25) var(--ease)}
+.print .paper{position:relative;display:block;padding:var(--pad);clip-path:url(#deckle);
+  background:linear-gradient(#fffbf3ec,#fffbf3ec),url('theme/paper-plain.webp') center/cover}
+.print .paper::before{content:'';position:absolute;inset:calc(var(--pad)*.55);pointer-events:none;
+  box-shadow:inset 1px 1px 0 #b79c6b59,inset -1px -1px 0 #fffffae6,1px 1px 0 #fffffab3,-1px -1px 0 #c9b28a33}
+.print .photo{position:relative;display:block;overflow:hidden;background:#3a2d1f}
+.print img{display:block;width:100%;height:100%;object-fit:cover;scale:1.0;transform-origin:var(--focus,50% 40%)}
+.print.tall .photo{height:min(70vh,46vw);aspect-ratio:2/3}
+.print.wide .photo{height:min(66vh,40vw);aspect-ratio:3/2}
+.slide.is-on .print{opacity:1;translate:0 0;scale:1}
+.slide.is-on .print:nth-child(2){transition-delay:calc(var(--beat)*.5)}
+/* A slow drift inside each print while it is up: the photograph, not the paper, moves. */
+.slide.is-on .print img{scale:1.06;transition:scale var(--hold) linear}
+.slide.is-off .print{opacity:0;translate:0 -2vh;transition-duration:var(--bar);transition-delay:0s}
+.slide.is-off .print img{scale:1.06}
+
+/* The names stay at the foot of every photograph, small, as a running line. */
+.foot{position:fixed;left:0;right:0;bottom:min(5.2vh,52px);text-align:center;pointer-events:none;
+  font:400 min(1.9vh,1.3vw)/1 Figures,sans-serif;letter-spacing:.38em;color:var(--muted);
+  opacity:0;transition:opacity var(--bar) ease}
+.foot .n{font:400 min(4.2vh,2.8vw)/1 Script,cursive;letter-spacing:0;color:var(--action);margin:0 .6em;vertical-align:-.12em}
+.foot .n i{font:400 .55em Italiana,serif;font-style:normal;color:var(--gold);margin:0 .45em}
+body.photos .foot{opacity:1}
+
+.hint{position:fixed;left:50%;top:3.6vh;translate:-50% 0;font:13px/1.4 Manrope,sans-serif;letter-spacing:.06em;
+  color:var(--muted);background:#fffcf5e6;border:1px solid var(--line);padding:8px 16px;border-radius:999px;
+  opacity:0;transition:opacity .6s;pointer-events:none;z-index:5;white-space:nowrap}
+body.show-cursor .hint{opacity:1}
+
+@media (prefers-reduced-motion:reduce){.slide.is-on .print img{scale:1;transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="deckle" clipPathUnits="objectBoundingBox"><path d="M0 .0071 .0104 .0065 .0208 .0067 .0312 .0058 .0417 .007 .0521 .0052 .0625 .0073 .0729 .0083 .0833 .0047 .0938 .0064 .1042 .0057 .1146 .0046 .125 .0039 .1354 .0033 .1458 .0027 .1562 .003 .1667 .0033 .1771 .0022 .1875 .0031 .1979 .0051 .2083 .0071 .2188 .0047 .2292 .0048 .2396 .0043 .25 .0042 .2604 .007 .2708 .0073 .2812 .0056 .2917 .0054 .3021 .0052 .3125 .0034 .3229 .0026 .3333 .0032 .3438 .0025 .3542 .006 .3646 .0049 .375 .0071 .3854 .0055 .3958 .0044 .4062 .0039 .4167 .0051 .4271 .0058 .4375 .0057 .4479 .0034 .4583 .0054 .4688 .004 .4792 .0046 .4896 .005 .5 .0065 .5104 .0072 .5208 .0078 .5312 .007 .5417 .0066 .5521 .0059 .5625 .0071 .5729 .0094 .5833 .0094 .5938 .0088 .6042 .0104 .6146 .0111 .625 .0104 .6354 .0084 .6458 .0088 .6562 .0111 .6667 .0091 .6771 .0069 .6875 .0071 .6979 .0079 .7083 .0084 .7188 .0068 .7292 .008 .7396 .0059 .75 .0075 .7604 .0097 .7708 .0097 .7812 .0085 .7917 .0092 .8021 .0076 .8125 .0066 .8229 .0051 .8333 .004 .8438 .0058 .8542 .0049 .8646 .0082 .875 .0059 .8854 .0079 .8958 .0088 .9062 .0074 .9167 .0066 .9271 .0057 .9375 .0081 .9479 .0061 .9583 .0061 .9688 .0038 .9792 .005 .9896 .0053 1 .0034 .9959 0 .9928 .0083 .995 .0167 .9918 .025 .9931 .0333 .9947 .0417 .996 .05 .996 .0583 .9968 .0667 .993 .075 .9949 .0833 .9917 .0917 .9916 .1 .9936 .1083 .9934 .1167 .9915 .125 .9916 .1333 .9893 .1417 .99 .15 .9881 .1583 .9905 .1667 .9923 .175 .9906 .1833 .9886 .1917 .9917 .2 .9888 .2083 .9914 .2167 .9898 .225 .9893 .2333 .9893 .2417 .9876 .25 .989 .2583 .9899 .2667 .9901 .275 .9879 .2833 .9903 .2917 .9894 .3 .9925 .3083 .9906 .3167 .9904 .325 .9896 .3333 .9928 .3417 .992 .35 .9941 .3583 .9934 .3667 .9943 .375 .9948 .3833 .9951 .3917 .9954 .4 .9957 .4083 .996 .4167 .9943 .425 .9957 .4333 .9966 .4417 .9966 .45 .9966 .4583 .9945 .4667 .9956 .475 .9953 .4833 .994 .4917 .9906 .5 .9894 .5083 .9902 .5167 .989 .525 .9894 .5333 .9921 .5417 .9945 .55 .9917 .5583 .9905 .5667 .9946 .575 .9958 .5833 .9969 .5917 .9947 .6 .9937 .6083 .9927 .6167 .9951 .625 .9964 .6333 .9934 .6417 .9955 .65 .9932 .6583 .9944 .6667 .9966 .675 .995 .6833 .9946 .6917 .997 .7 .9984 .7083 .9983 .7167 .9976 .725 .9984 .7333 .9982 .7417 .9977 .75 .997 .7583 .9958 .7667 .9959 .775 .9952 .7833 .992 .7917 .994 .8 .9918 .8083 .9908 .8167 .9927 .825 .9934 .8333 .9912 .8417 .9925 .85 .9929 .8583 .9925 .8667 .9902 .875 .9913 .8833 .9919 .8917 .9914 .9 .9907 .9083 .9915 .9167 .9912 .925 .9911 .9333 .9927 .9417 .9935 .95 .9941 .9583 .9944 .9667 .9939 .975 .994 .9833 .9919 .9917 .9931 1 1 .9966 .9896 .9963 .9792 .9948 .9688 .9952 .9583 .9959 .9479 .9946 .9375 .9931 .9271 .9953 .9167 .9948 .9062 .9961 .8958 .9945 .8854 .9964 .875 .9946 .8646 .9939 .8542 .9959 .8438 .9963 .8333 .9922 .8229 .9933 .8125 .9948 .8021 .9932 .7917 .9925 .7812 .9945 .7708 .9964 .7604 .9936 .75 .9963 .7396 .9971 .7292 .9978 .7188 .9976 .7083 .9942 .6979 .9964 .6875 .996 .6771 .9944 .6667 .9934 .6562 .9937 .6458 .9935 .6354 .9952 .625 .997 .6146 .9982 .6042 .9966 .5938 .995 .5833 .9964 .5729 .9935 .5625 .9925 .5521 .9925 .5417 .9938 .5312 .9926 .5208 .9918 .5104 .9911 .5 .9898 .4896 .991 .4792 .992 .4688 .9922 .4583 .9908 .4479 .9914 .4375 .9928 .4271 .9929 .4167 .9915 .4062 .9889 .3958 .9925 .3854 .9925 .375 .991 .3646 .991 .3542 .9942 .3438 .9953 .3333 .9948 .3229 .994 .3125 .9945 .3021 .9921 .2917 .9923 .2812 .9931 .2708 .9936 .2604 .9935 .25 .9931 .2396 .993 .2292 .9929 .2188 .9917 .2083 .9921 .1979 .9928 .1875 .9898 .1771 .9906 .1667 .9919 .1562 .9928 .1458 .99 .1354 .9922 .125 .992 .1146 .9926 .1042 .9921 .0938 .994 .0833 .9961 .0729 .9966 .0625 .9961 .0521 .9969 .0417 .9973 .0312 .9968 .0208 .9977 .0104 .9978 0 .9974 .0019 1 .0024 .9917 .0017 .9833 .0024 .975 .0057 .9667 .0033 .9583 .0026 .95 .0044 .9417 .0042 .9333 .0026 .925 .0044 .9167 .0044 .9083 .0022 .9 .0035 .8917 .0035 .8833 .0036 .875 .0049 .8667 .0062 .8583 .0051 .85 .004 .8417 .0056 .8333 .0051 .825 .0072 .8167 .0097 .8083 .0066 .8 .0088 .7917 .0094 .7833 .0068 .775 .0098 .7667 .0061 .7583 .005 .75 .0055 .7417 .007 .7333 .0056 .725 .007 .7167 .0096 .7083 .009 .7 .0092 .6917 .0109 .6833 .0071 .675 .0082 .6667 .0073 .6583 .0063 .65 .0048 .6417 .008 .6333 .0072 .625 .0051 .6167 .0061 .6083 .0065 .6 .0073 .5917 .0064 .5833 .0063 .575 .0084 .5667 .0077 .5583 .0075 .55 .0077 .5417 .0087 .5333 .0121 .525 .009 .5167 .0113 .5083 .0092 .5 .0104 .4917 .0119 .4833 .012 .475 .0092 .4667 .0091 .4583 .0082 .45 .008 .4417 .0079 .4333 .0095 .425 .01 .4167 .011 .4083 .0084 .4 .0065 .3917 .0087 .3833 .0073 .375 .0077 .3667 .0057 .3583 .0039 .35 .0061 .3417 .0087 .3333 .0071 .325 .0092 .3167 .0069 .3083 .0064 .3 .0083 .2917 .0092 .2833 .0062 .275 .0044 .2667 .0069 .2583 .0036 .25 .0024 .2417 .0059 .2333 .0043 .225 .0056 .2167 .0071 .2083 .0074 .2 .0047 .1917 .0044 .1833 .0074 .175 .0076 .1667 .0054 .1583 .0091 .15 .0091 .1417 .0103 .1333 .0101 .125 .0056 .1167 .0043 .1083 .003 .1 .0028 .0917 .0059 .0833 .0044 .075 .0075 .0667 .009 .0583 .0093 .05 .0067 .0417 .0045 .0333 .0036 .025 .006 .0167 .0071 .0083 .006 0Z"/></clipPath>
+</defs></svg>
+
+<main class="stage" id="stage"></main>
+<p class="foot" aria-hidden="true">7 · XII · 2026<span class="n">Naveen<i>&amp;</i>Dulanjani</span>Avenra Gardens</p>
+<p class="hint">Click or press F for full screen &nbsp;·&nbsp; Space to pause &nbsp;·&nbsp; ← → to step</p>
+
+<template id="welcome-card">
+  <section class="slide"><div class="welcome">
+    <img class="mark" src="theme/nd-monogram.svg" alt="">
+    <p class="lead">Welcome to the wedding of</p>
+    <h1>Naveen<span class="amp">&amp;</span>Dulanjani</h1>
+    <div class="rule"></div>
+    <p class="date">7 December 2026</p>
+    <p class="place">Avenra Gardens · Negombo</p>
+  </div></section>
+</template>
+
+<script>
+/* The photographs, in the order they were taken. */
+const PHOTOS = [{"file": "photo-01.jpg", "w": 2400, "h": 1597}, {"file": "photo-02.jpg", "w": 1597, "h": 2400}, {"file": "photo-03.jpg", "w": 1597, "h": 2400}, {"file": "photo-04.jpg", "w": 1597, "h": 2400}, {"file": "photo-05.jpg", "w": 1597, "h": 2400}, {"file": "photo-06.jpg", "w": 1597, "h": 2400}, {"file": "photo-07.jpg", "w": 1597, "h": 2400}, {"file": "photo-08.jpg", "w": 1597, "h": 2400}, {"file": "photo-09.jpg", "w": 1597, "h": 2400}, {"file": "photo-10.jpg", "w": 1597, "h": 2400}, {"file": "photo-11.jpg", "w": 1597, "h": 2400}, {"file": "photo-12.jpg", "w": 1597, "h": 2400}, {"file": "photo-13.jpg", "w": 1597, "h": 2400}, {"file": "photo-14.jpg", "w": 2400, "h": 1597}, {"file": "photo-15.jpg", "w": 1597, "h": 2400}, {"file": "photo-16.jpg", "w": 1597, "h": 2400}, {"file": "photo-17.jpg", "w": 2400, "h": 1597}, {"file": "photo-18.jpg", "w": 1597, "h": 2400}, {"file": "photo-19.jpg", "w": 1597, "h": 2400}, {"file": "photo-20.jpg", "w": 2400, "h": 1597}, {"file": "photo-21.jpg", "w": 1597, "h": 2400}, {"file": "photo-22.jpg", "w": 1597, "h": 2400}, {"file": "photo-23.jpg", "w": 1597, "h": 2400}, {"file": "photo-24.jpg", "w": 1597, "h": 2400}, {"file": "photo-25.jpg", "w": 1597, "h": 2400}, {"file": "photo-26.jpg", "w": 1597, "h": 2400}, {"file": "photo-27.jpg", "w": 2400, "h": 1597}, {"file": "photo-28.jpg", "w": 2400, "h": 1597}, {"file": "photo-29.jpg", "w": 1597, "h": 2400}, {"file": "photo-30.jpg", "w": 2400, "h": 1597}, {"file": "photo-31.jpg", "w": 1597, "h": 2400}, {"file": "photo-32.jpg", "w": 1597, "h": 2400}, {"file": "photo-33.jpg", "w": 1597, "h": 2400}];
+
+/* Timing on the invitation's score: 100bpm, so a bar is 2.4s. Each set of prints holds for four
+   bars, and the change between them takes one. The welcome card comes back after every eight
+   sets of prints, so anyone walking up soon sees whose day it is. */
+const BAR = 2400, HOLD = 4 * BAR, WELCOME_HOLD = 4 * BAR, CHANGE = BAR, WELCOME_EVERY = 8;
+
+const stage = document.getElementById('stage');
+const tpl = document.getElementById('welcome-card');
+
+/* Two tall prints share a slide; a wide print has a slide alone. A tall one left without a
+   partner waits for the next tall one, so the shoot's order is kept as near as it can be. */
+const sets = [];
+let waiting = null;
+for (const p of PHOTOS) {
+  if (p.w > p.h) { sets.push([p]); continue; }
+  if (waiting) { sets.push([waiting, p]); waiting = null; } else waiting = p;
+}
+if (waiting) sets.push([waiting]);
+
+const slides = [];
+function addWelcome() {
+  const el = tpl.content.firstElementChild.cloneNode(true);
+  stage.appendChild(el); slides.push({ el, hold: WELCOME_HOLD, welcome: true });
+}
+const tilts = ['-1.1deg', '.9deg', '-.6deg', '1.3deg', '.4deg', '-1.4deg'];
+let t = 0;
+addWelcome();
+sets.forEach((set, i) => {
+  const el = document.createElement('section');
+  el.className = 'slide';
+  el.style.setProperty('--hold', (HOLD + CHANGE * 2) + 'ms');
+  const table = document.createElement('div'); table.className = 'table';
+  for (const p of set) {
+    const fig = document.createElement('figure');
+    fig.className = 'print ' + (p.w > p.h ? 'wide' : 'tall');
+    fig.style.margin = 0;
+    fig.style.setProperty('--tilt', tilts[t++ % tilts.length]);
+    fig.innerHTML = '<span class="paper"><span class="photo"><img alt="" decoding="async"></span></span>';
+    fig.querySelector('img').dataset.src = 'photos/' + p.file;
+    table.appendChild(fig);
+  }
+  el.appendChild(table); stage.appendChild(el);
+  slides.push({ el, hold: HOLD });
+  if ((i + 1) % WELCOME_EVERY === 0 && i < sets.length - 1) addWelcome();
+});
+
+function load(i) {
+  const s = slides[(i + slides.length) % slides.length];
+  s.el.querySelectorAll('img[data-src]').forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+}
+
+let cur = -1, timer = null, paused = false;
+function show(n) {
+  n = (n + slides.length) % slides.length;
+  if (n === cur) return;
+  const prev = slides[cur];
+  if (prev) {
+    prev.el.classList.remove('is-on'); prev.el.classList.add('is-off');
+    setTimeout(() => prev.el.classList.remove('is-off'), CHANGE + 200);
+  }
+  cur = n;
+  const s = slides[cur];
+  load(cur); load(cur + 1); load(cur + 2);
+  const go = () => {
+    s.el.classList.remove('is-off');
+    void s.el.offsetWidth;            // start from the resting state every time round the loop
+    s.el.classList.add('is-on');
+    document.body.classList.toggle('photos', !s.welcome);
+  };
+  // the new prints come in as the old ones leave, half a bar behind them
+  prev ? setTimeout(go, CHANGE / 2) : go();
+  schedule();
+}
+function schedule() {
+  clearTimeout(timer);
+  if (!paused) timer = setTimeout(() => show(cur + 1), slides[cur].hold + CHANGE);
+}
+
+/* Wait for the first photographs and the fonts, so the room never sees a half-drawn card. */
+Promise.all([document.fonts.ready, ...[1, 2].map(i => new Promise(r => {
+  load(i); const imgs = slides[i].el.querySelectorAll('img'); let left = imgs.length;
+  if (!left) r(); imgs.forEach(img => img.complete ? (--left || r()) : img.addEventListener('load', () => --left || r(), { once: true }));
+}))]).then(() => show(0));
+
+/* Controls for whoever sets the screen up. */
+function fullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+}
+document.addEventListener('click', fullscreen);
+document.addEventListener('keydown', e => {
+  if (e.key === 'f' || e.key === 'F') fullscreen();
+  else if (e.key === ' ') { paused = !paused; paused ? clearTimeout(timer) : schedule(); e.preventDefault(); }
+  else if (e.key === 'ArrowRight') show(cur + 1);
+  else if (e.key === 'ArrowLeft') show(cur - 1);
+});
+let hideCursor;
+document.addEventListener('mousemove', () => {
+  document.body.classList.add('show-cursor');
+  clearTimeout(hideCursor); hideCursor = setTimeout(() => document.body.classList.remove('show-cursor'), 2500);
+});
+
+/* Keep the screen awake for the whole evening. */
+let lock;
+async function stayAwake() { try { lock = await navigator.wakeLock?.request('screen'); } catch (_) {} }
+stayAwake();
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && stayAwake());
+</script>
+</body>
+</html>
