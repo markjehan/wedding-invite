@@ -42,3 +42,6 @@ tunnel.log
 
 # The keepsake film itself: too large for GitHub, kept on this computer
 keepsake/*.mp4
+
+# The video wall films (made by slideshow/backdrop/record.cjs; kept on this computer, not in git)
+slideshow/backdrop/*.mp4

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>Video wall · Naveen &amp; Dulanjani</title>
+<style>
+/* The video wall behind the couple: 1280 x 640, on the invitation's own stock. Every moving thing
+   is drawn from one clock, render(t), and repeats exactly every LOOP seconds, so the film made from
+   it plays round and round on the wall without a jump. */
+@font-face{font-family:Script;src:url('../theme/pinyon-script.ttf') format('truetype')}
+@font-face{font-family:Italiana;src:url('../theme/italiana-regular.ttf') format('truetype')}
+@font-face{font-family:Figures;src:url('../theme/julius-sans-one.ttf') format('truetype')}
+:root{--paper:#f7f2e8;--gold:#ac8b51;--ink:#58452c;--muted:#776247;--action:#796035}
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:640px;overflow:hidden;background:var(--paper)}
+
+.wall{position:relative;width:1280px;height:640px;overflow:hidden;
+  background:linear-gradient(90deg,#fffaf200,#fffaf2b0 15%,#fffaf2d4 50%,#fffaf2b0 85%,#fffaf200),
+    url('../theme/paper-flora-left.webp') left -40px/150px auto repeat-y,
+    url('../theme/paper-flora-right.webp') right -40px/150px auto repeat-y,
+    url('../theme/paper-plain.webp') center/cover,var(--paper)}
+/* Two fine gold rules set in from the edge, as on the invitation. */
+.wall::after{content:'';position:absolute;inset:16px;border:1px solid #ac8b5175;pointer-events:none;z-index:6}
+.wall::before{content:'';position:absolute;inset:23px;border:1px solid #ac8b5138;pointer-events:none;z-index:6}
+
+/* A warm pool of light drifting slowly across the paper. */
+.glow{position:absolute;width:900px;height:900px;left:0;top:0;margin:-450px 0 0 -450px;border-radius:50%;
+  background:radial-gradient(closest-side,#fff8e6c0,#fff8e650 55%,#fff8e600);z-index:1;mix-blend-mode:soft-light}
+.glow.warm{background:radial-gradient(closest-side,#f3dfb355,#f3dfb300);mix-blend-mode:multiply;width:700px;height:700px;margin:-350px 0 0 -350px}
+
+svg.layer{position:absolute;inset:0;width:1280px;height:640px;z-index:2;overflow:visible}
+
+/* ---------- The card ---------- */
+.card{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding-bottom:10px}
+.mark{width:138px;height:138px;display:block;margin-bottom:-4px}
+.lead{font:400 15px/1.6 Italiana,serif;letter-spacing:.46em;text-transform:uppercase;color:var(--muted);margin:2px 0 0;padding-left:.46em}
+h1{margin:0;font:400 112px/1.08 Script,cursive;color:var(--action);white-space:nowrap}
+/* The names carry a gold leaf sheen that passes over them now and then. */
+h1 .sheen,.date.sheen{background-image:linear-gradient(100deg,var(--c) 0 42%,#e7cd8f 48%,#fff3cf 50%,#e7cd8f 52%,var(--c) 58% 100%);
+  background-size:300% 100%;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;
+  background-position:var(--sx,100%) 0}
+h1 .sheen{--c:#796035;padding:0 .12em}
+h1 .amp{font:400 46px/1 Italiana,serif;color:var(--gold);margin:0 .28em;vertical-align:.32em}
+.rule{width:300px;height:1px;margin:14px auto 15px;background:linear-gradient(90deg,transparent,var(--gold),transparent);position:relative}
+.rule::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;rotate:45deg;background:var(--gold)}
+.date{font:400 25px/1.3 Figures,sans-serif;letter-spacing:.34em;padding-left:.34em;margin:0;--c:#58452c}
+.place{font:400 15px/1.6 Italiana,serif;letter-spacing:.36em;padding-left:.36em;text-transform:uppercase;color:var(--muted);margin:8px 0 0}
+</style>
+</head>
+<body>
+<main class="wall" id="wall">
+  <div class="glow warm" id="glowWarm"></div>
+  <svg class="layer" id="back" viewBox="0 0 1280 640" aria-hidden="true">
+    <defs>
+      <linearGradient id="petal" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#eed9ae"/><stop offset=".55" stop-color="#fffaf0"/><stop offset="1" stop-color="#fffdf8"/>
+      </linearGradient>
+      <radialGradient id="mote"><stop offset="0" stop-color="#f6dc9c"/><stop offset=".45" stop-color="#c9a45e" stop-opacity=".8"/><stop offset="1" stop-color="#c9a45e" stop-opacity="0"/></radialGradient>
+      <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.1"/></filter>
+      <filter id="lift" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#5a4124" flood-opacity=".22"/></filter>
+    </defs>
+    <g id="motes"></g>
+    <g id="petals"></g>
+  </svg>
+  <div class="glow" id="glow"></div>
+
+  <div class="card">
+    <img class="mark" src="../theme/nd-monogram.svg" alt="">
+    <p class="lead">The wedding of</p>
+    <h1><span class="sheen" id="n1">Naveen</span><span class="amp">&amp;</span><span class="sheen" id="n2">Dulanjani</span></h1>
+    <div class="rule"></div>
+    <p class="date sheen" id="date">7 December 2026</p>
+    <p class="place">Avenra Gardens · Negombo</p>
+  </div>
+</main>
+
+<script>
+/* One loop is twenty bars of the invitation's music (100 bpm, 2.4 s a bar): 48 seconds. Every
+   period below divides 48, so the last frame runs straight back into the first. */
+const LOOP = 48, TAU = Math.PI * 2;
+const W = 1280, H = 640;
+
+/* A small fixed random source, so every run draws the same petals in the same places. */
+let seed = 7122026;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const PETAL = 'M0 13.5C-11.13 4.32-6.09 -12.15 0 -13.5C6.09 -12.15 11.13 4.32 0 13.5Z';
+const VEIN = 'M0 8.6 0 -7';
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+
+/* Magnolia petals drifting down, mostly over the borders and the open paper, a few crossing the
+   middle behind the names. Each falls once per period (12, 16, 24 or 48 s). */
+const petals = [];
+const lanes = [70, 118, 180, 250, 330, 420, 520, 760, 860, 950, 1030, 1100, 1162, 1210, 600, 690];
+const periods = [16, 24, 12, 16, 24, 48, 24, 24, 48, 16, 24, 12, 16, 24, 48, 48];
+lanes.forEach((x, i) => {
+  const g = el('g', {}, document.getElementById('petals'));
+  const inner = el('g', { filter: 'url(#lift)' }, g);
+  el('path', { d: PETAL, fill: 'url(#petal)', stroke: '#b8955a', 'stroke-width': .8, 'stroke-opacity': .9 }, inner);
+  el('path', { d: VEIN, stroke: '#c9ab72', 'stroke-width': .45, 'stroke-opacity': .7, fill: 'none' }, inner);
+  const middle = x > 300 && x < 980;
+  petals.push({
+    g, inner, x, P: periods[i], phase: rnd(),
+    size: (middle ? .75 : .95) + rnd() * .55,
+    sway: 18 + rnd() * 26, swayK: 1 + Math.floor(rnd() * 2),
+    spin: (rnd() < .5 ? -1 : 1) * (1 + Math.floor(rnd() * 2)), tilt: rnd() * 360,
+    flutterK: 2 + Math.floor(rnd() * 3), op: middle ? .55 : .9,
+  });
+});
+
+/* Gold motes that glint and fade, like leaf dust caught in the light. */
+const motes = [];
+const mPer = [6, 8, 12, 16, 24];
+for (let i = 0; i < 46; i++) {
+  let x, y;
+  do { x = 40 + rnd() * (W - 80); y = 40 + rnd() * (H - 80); } while (x > 380 && x < 900 && y > 150 && y < 500 && rnd() < .8);
+  const c = el('circle', { cx: x, cy: y, r: 1.6 + rnd() * 2.8, fill: 'url(#mote)' }, document.getElementById('motes'));
+  motes.push({ c, P: mPer[Math.floor(rnd() * mPer.length)], phase: rnd(), rise: 4 + rnd() * 10, y });
+}
+
+const glow = document.getElementById('glow'), glowWarm = document.getElementById('glowWarm');
+const sheens = [['n1', 0], ['n2', .35], ['date', .9]].map(([id, d]) => [document.getElementById(id), d]);
+const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+
+window.render = function (t) {
+  t = ((t % LOOP) + LOOP) % LOOP;
+
+  for (const p of petals) {
+    const u = (t / p.P + p.phase) % 1;               // 0 → 1 down the wall
+    const y = -50 + (H + 100) * u;
+    const x = p.x + p.sway * Math.sin(TAU * (u * p.swayK) + p.phase * 9);
+    const rot = p.tilt + 360 * p.spin * u + 22 * Math.sin(TAU * u * p.flutterK);
+    const turn = .35 + .65 * Math.abs(Math.cos(TAU * u * p.flutterK / 2 + p.phase * 5));  // the petal turning over in the air
+    const fade = smooth(u / .08) * smooth((1 - u) / .08);
+    p.g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`);
+    p.inner.setAttribute('transform', `scale(${(p.size * turn).toFixed(3)} ${p.size.toFixed(3)})`);
+    p.g.setAttribute('opacity', (p.op * fade).toFixed(3));
+  }
+
+  for (const m of motes) {
+    const s = Math.sin(TAU * (t / m.P + m.phase));
+    const glint = Math.pow(Math.max(0, s), 3);
+    m.c.setAttribute('opacity', (.08 + .85 * glint).toFixed(3));
+    m.c.setAttribute('cy', (m.y - m.rise * Math.sin(TAU * (t / 48 + m.phase))).toFixed(2));
+  }
+
+  // the light drifts in a slow figure across the paper once a loop
+  const gx = 640 + 380 * Math.sin(TAU * t / 48), gy = 300 + 120 * Math.sin(TAU * 2 * t / 48 + 1);
+  glow.style.transform = `translate(${gx}px,${gy}px)`;
+  glowWarm.style.transform = `translate(${1280 - gx}px,${640 - gy}px)`;
+
+  // a gold sheen passes over the names every 12 seconds (five bars), taking about three seconds
+  const k = (t % 12) / 12;
+  for (const [e, d] of sheens) {
+    const a = smooth((k * 12 - 1 - d) / 2.6);
+    e.style.setProperty('--sx', (100 - 100 * a).toFixed(2) + '%');
+  }
+};
+
+window.ready = document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.decode().catch(() => {}))));
+
+/* Opened in a browser on its own, it plays in real time. The film recorder sets ?still. */
+if (!location.search.includes('still')) {
+  const t0 = performance.now();
+  const tick = () => { render((performance.now() - t0) / 1000); requestAnimationFrame(tick); };
+  window.ready.then(tick);
+} else render(0);
+</script>
+</body>
+</html>
