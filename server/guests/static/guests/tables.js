@@ -656,6 +656,8 @@ function settingsHTML(){
     <div class="set-list" id="settings">
       <div class="set-row"><label class="set-q" for="set-reveal">When guests see their table</label><select class="pick" id="set-reveal">${opts.join('')}</select><p class="help">Until then, their invitation looks just as it does today.</p></div>
       <div class="set-row"><label class="switch" for="set-mates"><input type="checkbox" id="set-mates"${S.mates?' checked':''}><span>Show guests who else is at their table (names only)</span></label></div>
+      <div class="set-row"><label class="switch" for="set-links"><input type="checkbox" id="set-links"${S.links?' checked':''}><span>Put “Check your table” links on guests’ invitations</span></label><p class="help">A small link under the names at the top, and a button just after their reply that opens their table.</p></div>
+      <div class="set-row"><label class="switch" for="set-card"><input type="checkbox" id="set-card"${S.card?' checked':''}><span>Show guests their table on the invitation itself (after their reply)</span></label></div>
       <div class="set-row"><label class="switch" for="set-map"><input type="checkbox" id="set-map"${S.map?' checked':''}><span>Show guests the map of the hall</span></label><p class="help" id="set-map-help">${esc(mapHelp())}</p></div>
     </div>`;
 }
@@ -666,12 +668,19 @@ function refreshSettings(force){
   if(force){$('#modal-card').innerHTML=settingsHTML();return;}
   const mates=$('#set-mates'),map=$('#set-map');
   if(document.activeElement!==mates)mates.checked=!!S.mates;
+  for(const [id,key] of [['#set-links','links'],['#set-card','card']]){const el=$(id);if(el&&document.activeElement!==el)el.checked=!!S[key];}
   if(document.activeElement!==map)map.checked=!!S.map;
   $('#set-map-help').textContent=mapHelp();
 }
 async function setMap(on){
   const done=await saveSettings(on?{mapOn:true,map:true}:{mapOn:false});
   if(done)toast(on?'Guests will see the map of the hall on their invitation, with their own table lit up in gold.':'The map is hidden from guests. They still get their table number.',false);
+}
+async function setLinks(on){
+  if(await saveSettings({links:on}))toast(on?'Guests who said yes now see “Check your table” links on their invitation.':'The “Check your table” links are off. Their WhatsApp message still opens their table.',false);
+}
+async function setCard(on){
+  if(await saveSettings({card:on}))toast(on?'Guests now see their table on the invitation, just after their reply.':'Their table is no longer shown on the invitation itself.',false);
 }
 function sendRow(g,kind,next){
   const t=g.table?tableOf(g.table):null;let status='',act;
@@ -691,7 +700,9 @@ function renderTicks(){
   const had=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:null;
   const tick=(id,on,title,text)=>`<label class="show-tick${on?' is-on':''}" for="${id}"><input type="checkbox" id="${id}"${on?' checked':''}><span class="show-tick-box" aria-hidden="true">${icon('i-check')}</span><span class="show-tick-text"><b>${title}</b><span>${text}</span></span></label>`;
   box.innerHTML=tick('tick-mates',!!S.mates,'Show guests who else is at their table','Ticked, each guest’s invitation lists the names at their table. Left unticked, they see only their own table.')
-    +tick('tick-map',!!S.map,'Show guests the map of the hall','Their table lit up in gold: on their invitation, and as a picture with their WhatsApp message.');
+    +tick('tick-map',!!S.map,'Show guests the map of the hall','Their table lit up in gold: on their invitation, and as a picture with their WhatsApp message.')
+    +tick('tick-links',!!S.links,'Put “Check your table” links on their invitation','One small link under the names at the top, which takes them down to a “Check your table” button just after their reply. The button opens their table.')
+    +tick('tick-card',!!S.card,'Show their table on the invitation itself','Their table card, just after their reply. Left unticked, they see it only through the link or their WhatsApp message.');
   if(had&&ui.keyboard){const el=$('#'+had);el&&el.focus({preventScroll:true});}
 }
 function renderSend(){
@@ -1108,6 +1119,8 @@ $('#ticks').addEventListener('change',async e=>{
     if(await saveSettings({mates:on}))toast(on?'Guests will see who else is at their table.':'Guests won’t see who else is at their table, only their own table number.',false);
   }
   else if(el.id==='tick-map')setMap(el.checked);
+  else if(el.id==='tick-links')setLinks(el.checked);
+  else if(el.id==='tick-card')setCard(el.checked);
 });
 // Settings, in the box that opens over the page.
 $('#modal').addEventListener('change',e=>{
@@ -1115,6 +1128,8 @@ $('#modal').addEventListener('change',e=>{
   if(el.id==='set-reveal'){if(el.value)saveSettings({reveal:el.value});}
   else if(el.id==='set-mates')saveSettings({mates:el.checked});
   else if(el.id==='set-map')setMap(el.checked);
+  else if(el.id==='set-links')setLinks(el.checked);
+  else if(el.id==='set-card')setCard(el.checked);
 });
 
 /* ---------- Start ---------- */

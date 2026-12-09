@@ -103,7 +103,8 @@ def save(request):
 @require_POST
 @couple_only
 def plan_settings(request):
-    """When tables appear on guests' links, whether guests see who they sit with, and whether they see the map
+    """When tables appear on guests' links, whether guests see who they sit with, whether their invitation
+    carries "Check your table" links (links) and their table card (card), and whether they see the map
     of the hall (mapOn and map together; mapOn false hides it). fade is kept for pages opened before the map
     was the hotel's own plan."""
     data = _json(request)
@@ -128,6 +129,12 @@ def plan_settings(request):
     if 'mates' in data:
         plan.show_mates = data['mates'] is True
         fields.append('show_mates')
+    if 'links' in data:
+        plan.show_links = data['links'] is True
+        fields.append('show_links')
+    if 'card' in data:
+        plan.show_card = data['card'] is True
+        fields.append('show_card')
     if 'map' in data:
         # Guests can only be shown a map the couple are using.
         plan.show_map = data['map'] is True and plan.map_on

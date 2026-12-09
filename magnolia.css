@@ -538,6 +538,8 @@ html:lang(si) .reply-answer p{font-size:14px;line-height:1.8}
 .motion-ready .arrived .welcome h1 .given:last-child{--d:1.8s}
 .motion-ready .arrived .welcome h1 .amp{animation:wc-rise .9s ease-out calc(var(--fig) + 10.2s) both}
 .motion-ready .arrived .scroll-cue{animation:wc-rise .9s cubic-bezier(.16,1,.3,1) calc(var(--fig) + 12.3s) both}
+.motion-ready .table-jump{opacity:0}
+.motion-ready .arrived .table-jump{animation:wc-rise .9s cubic-bezier(.16,1,.3,1) calc(var(--fig) + 12.7s) both}
 
 @keyframes wc-rise{from{opacity:0;translate:0 14px;filter:blur(4px)}to{opacity:1;translate:none;filter:none}}
 @keyframes wc-draw{to{stroke-dashoffset:0}}
@@ -709,3 +711,8 @@ html:lang(si) .table-steps li,html:lang(si) .table-find>p{font-size:15px;line-he
 .table-again{margin-top:-6px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:none;font:400 11px/1.6 Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--action);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .table-again:hover{border-color:var(--gold)}
 html:lang(si) .table-again{font:400 13px/1.6 NotoSinhala,Manrope,sans-serif;letter-spacing:0;text-transform:none}
+
+/* "Check your table": a small link under the welcome's scroll cue, down to the button after the reply. */
+.table-jump:not([hidden]){display:inline-block;margin-top:18px;padding:6px 4px;font-size:13px;letter-spacing:.06em;color:var(--action,#796035);text-decoration:underline;text-decoration-color:#ac8b5180;text-underline-offset:4px}
+.table-jump:hover{text-decoration-color:currentColor}
+.table-link:not([hidden]){display:flex;justify-content:center;margin-top:34px}

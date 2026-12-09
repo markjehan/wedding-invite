@@ -874,7 +874,7 @@
   else if(invite?.mode==='guest')personal(invite);
   // ---------- Their table, on the wedding morning ----------
   // From the moment the couple chose (6.00 am on 7 December unless they moved it), a guest who said yes
-  // finds their table in the card under the welcome: its number and who sits with them, then the hall as
+  // finds their table in the card after their reply: its number and who sits with them, then the hall as
   // the hotel set it (table-map.js draws it) with their table found and lit up in gold, the moment the map
   // comes into view. Without the map (switched off, or a table the hotel's plan doesn't have) the card says
   // how to find it at the hall instead. The plain invitation, and a name that is not on the list, point to
@@ -883,7 +883,20 @@
   // see it yet.
   (()=>{
     const section=$('#table'),card=$('#table-card'),mine=invite?.table,board=invite?.board&&invite?.mode!=='guest';
-    if(!section||!card||!(mine||board))return;
+    // "Check your table": a small link under the names at the top, down to a button after the reply that
+    // opens their own table page (this same link with ?table=). Both only while the couple tick it.
+    const jump=$('#table-jump'),link=$('#table-link'),open=$('#table-open');
+    if(mine?.links&&jump&&link&&open){
+      const q=new URLSearchParams(location.search);q.set('table',mine.couple?'head':(mine.number??''));
+      open.href=`${location.pathname}?${q}`;
+      jump.hidden=link.hidden=false;
+      if(location.hash==='#table-link')returnHash='#table-link';
+    }
+    // Their table card itself, after the reply, while the couple keep "Show their table on the invitation" ticked.
+    if(!section||!card||!(mine||board)||(mine&&mine.card===false)){
+      if(location.hash==='#table'&&!link?.hidden)returnHash='#table-link';
+      return;
+    }
     section.hidden=false;
     if(location.hash==='#table')returnHash='#table';
     const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -164,7 +164,7 @@ def state(plan=None):
         } for guest in Guest.objects.filter(reply='yes').order_by('name')],
         'waiting': waiting,
         'settings': {'reveal': reveal_choice(plan), 'revealWords': when(plan.reveal_at), 'revealAt': _iso(plan.reveal_at), 'revealLocal': plan.reveal_at.astimezone(COLOMBO).strftime('%Y-%m-%dT%H:%M'),
-                     'revealed': plan.revealed(), 'mates': plan.show_mates, 'map': plan.guests_see_map, 'mapOn': plan.map_on,
+                     'revealed': plan.revealed(), 'mates': plan.show_mates, 'links': plan.show_links, 'card': plan.show_card, 'map': plan.guests_see_map, 'mapOn': plan.map_on,
                      'floor': plan.floor_version if plan.floor_image else 0, 'fade': plan.floor_fade},
         'notes': [{'id': note.pk, 'text': note.text}
                   for note in TableNote.objects.filter(dismissed=False, created_at__gte=recent)[:8]],
@@ -343,7 +343,8 @@ def for_guest(guest, preview=False):
     revealed = plan.revealed()
     if not (revealed or preview):
         return None
-    block = {'number': None, 'people': guest.people or guest.seats}
+    # links: the "Check your table" links on their invitation; card: their table card on it too.
+    block = {'number': None, 'people': guest.people or guest.seats, 'links': plan.show_links, 'card': plan.show_card}
     if not revealed:
         block['preview'] = {'en': when(plan.reveal_at, 'en'), 'si': when(plan.reveal_at, 'si')}
     table = guest.table

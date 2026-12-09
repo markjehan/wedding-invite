@@ -387,21 +387,12 @@
           </g>
         </svg>
         <a class="scroll-cue" href="#invitation" data-i18n-text="welcome.cue">Our invitation to you<span aria-hidden="true"></span></a>
+        <!-- Shown by invitation.js to a guest who has a table, while the couple tick "Check your table"
+             links on the Tables page: it takes them down to the button after their reply. -->
+        <a class="table-jump" id="table-jump" href="#table-link" data-i18n="table.jump" hidden>Check your table number</a>
       </div>
     </section>
     
-    <!-- Their table, on the morning of the wedding (from 6.00 am on 7 December, or when the couple
-         choose). A guest who said yes finds it here: the number, who they sit with, and how to find it in
-         the hall, or a map of the room once the couple have checked it against the real hall. Their
-         WhatsApp message links straight here (#table). The plain invitation, and a name that is not on
-         the list, point to the seating board at the entrance instead. Before then it stays hidden and
-         the invitation is exactly as it was. invitation.js fills the card, in the guest's language. -->
-    <section class="table-section section" id="table" aria-labelledby="table-title" hidden>
-      <svg class="flourish" aria-hidden="true"><use href="#crest"/></svg>
-      <h2 id="table-title" data-i18n="table.title">Your table</h2>
-      <div class="table-card" id="table-card"></div>
-    </section>
-
     <section class="invitation section" id="invitation" aria-labelledby="invitation-title">
       <!-- The couple's line comes first, as the words a guest reads on the way into the letter. -->
       <blockquote data-i18n="quote">“The best part of forever is who you share it with, for us it's you.”</blockquote>
@@ -630,6 +621,23 @@
       </form>
       <!-- The plain invitation on the server has no one to reply as; invitation.js shows this instead. -->
       <p class="reply-general" id="reply-general" data-i18n="rsvp.general" hidden>Replies are made from your own invitation link. If you have not received one, please contact Naveen &amp; Dulanjani.</p>
+      <!-- After the reply, the way to their table: their own table page (the link with ?table=), the same one
+           their WhatsApp message opens. invitation.js shows it on the same tick as the link at the top. -->
+      <div class="table-link" id="table-link" hidden>
+        <a class="button" id="table-open" href="?table=" data-i18n-text="table.check">Check your table <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+    
+    <!-- Their table, on the morning of the wedding (from 6.00 am on 7 December, or when the couple
+         choose). A guest who said yes finds it here: the number, who they sit with, and how to find it in
+         the hall, with the hotel's plan and their table lit up. It sits after the reply, and only while
+         the couple keep "Show their table on the invitation itself" ticked on the Tables page. The plain invitation, and a name that is not on
+         the list, point to the seating board at the entrance instead. Before then it stays hidden and
+         the invitation is exactly as it was. invitation.js fills the card, in the guest's language. -->
+    <section class="table-section section" id="table" aria-labelledby="table-title" hidden>
+      <svg class="flourish" aria-hidden="true"><use href="#crest"/></svg>
+      <h2 id="table-title" data-i18n="table.title">Your table</h2>
+      <div class="table-card" id="table-card"></div>
     </section>
   </main>
   

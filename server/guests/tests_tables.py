@@ -252,6 +252,12 @@ class SettingsTests(TablesTestCase):
         self.assertEqual((plan.show_mates, plan.map_on, plan.show_map, plan.floor_fade), (False, True, True, 0.5))
         self.assertEqual(response.json()['settings']['revealWords'], '6.00 pm on Sunday 6 December')
         self.assertEqual(self.settings_({'reveal': 'tomorrow'}).status_code, 400)
+        # The "Check your table" links start off and the table card on the invitation starts on.
+        self.assertEqual((plan.show_links, plan.show_card), (False, True))
+        settings = self.settings_({'links': True, 'card': False}).json()['settings']
+        self.assertEqual((settings['links'], settings['card']), (True, False))
+        plan = TablePlan.current()
+        self.assertEqual((plan.show_links, plan.show_card), (True, False))
         self.settings_({'fade': 5})
         self.assertEqual(TablePlan.current().floor_fade, .8)
 
@@ -402,13 +408,13 @@ class GuestPageTests(TablesTestCase):
         # Who else is at their table shows only once the couple tick it.
         self.reveal(show_mates=True)
         data = invite_data(self.client.get(f'/{self.sunil.code}'))
-        self.assertEqual(data['table'], {'number': 1, 'people': 2, 'couple': False,
+        self.assertEqual(data['table'], {'number': 1, 'people': 2, 'couple': False, 'links': False, 'card': True,
                                          'mates': [{'name': 'The Perera family', 'si': 'The Perera family'}],
                                          'map': {'mine': 1}})
         # Tablemates are names only: never a phone number, a side or anything else.
         self.assertNotIn('94770000002', json.dumps(data))
         unseated = invite_data(self.client.get('/?name=Nimal'))
-        self.assertEqual(unseated['table'], {'number': None, 'people': 1})
+        self.assertEqual(unseated['table'], {'number': None, 'people': 1, 'links': False, 'card': True})
         self.assertNotIn('table', invite_data(self.client.get(f'/{self.bandara.code}')))
         self.assertNotIn('table', invite_data(self.client.get(f'/{self.waiting.code}')))
 

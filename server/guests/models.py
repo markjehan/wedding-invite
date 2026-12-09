@@ -184,6 +184,11 @@ class TablePlan(models.Model):
     # on (Show guests the map of the hall, in Settings). On from the start, now that the map is the hotel's.
     map_on = models.BooleanField('the couple use a map of the hall', default=True)
     show_map = models.BooleanField('guests see the room map', default=True)
+    # "Check your table" links on a guest's own invitation: one under the welcome mark that scrolls down to
+    # the other, just after the reply, which opens their table page. Off until the couple tick it.
+    show_links = models.BooleanField('guests see “Check your table” links on their invitation', default=False)
+    # Their table card on the invitation itself, under the reply. On, as it has been since the tables went live.
+    show_card = models.BooleanField('guests see their table on the invitation itself', default=True)
     seats_per_table = models.PositiveSmallIntegerField(default=10)
     # How far apart the round tables are set on the plan; their drawn size follows from it.
     table_size = models.PositiveSmallIntegerField(default=154)
