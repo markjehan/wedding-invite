@@ -86,3 +86,6 @@
 
 # The keepsake film for the couple (not part of the site)
 /keepsake/
+
+# The welcome slideshow and video wall for the hall (not part of the site)
+/slideshow/
