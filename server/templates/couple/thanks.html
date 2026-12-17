@@ -1,0 +1,168 @@
+{% extends "couple/base.html" %}
+{% load phone %}
+{% block title %}Thank you{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Thank you</h1>
+</div>
+<p class="lead thanks-lead">Thank your guests for celebrating with you. Send each one their own note, or share one note with everyone.</p>
+
+{# The switch: each guest their own note, or one note for everyone. Both work without the other. #}
+<div class="thanks-switch" role="tablist" aria-label="How to thank your guests">
+  <a role="tab" href="?mode=personal" data-mode="personal" aria-selected="{% if mode == 'personal' %}true{% else %}false{% endif %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-people"/></svg>
+    <span><b>Personal</b><small>Each guest by name</small></span>
+  </a>
+  <a role="tab" href="?mode=general" data-mode="general" aria-selected="{% if mode == 'general' %}true{% else %}false{% endif %}">
+    <svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>
+    <span><b>General</b><small>One link for everyone</small></span>
+  </a>
+  <span class="thanks-switch-thumb" aria-hidden="true"></span>
+</div>
+
+{# ---------------------------------------------------------------- Personal #}
+<section class="thanks-panel" data-panel="personal" role="tabpanel"{% if mode != 'personal' %} hidden{% endif %}>
+  <div class="thanks-progress sheet">
+    <div>
+      <p class="thanks-count"><b>{{ counts.thanked }}</b> of {{ counts.everyone }} guests thanked</p>
+      <p class="quiet">Their note greets them by name, and its words follow their reply: thanks for coming, or thanks for their wishes from afar.</p>
+    </div>
+    <div class="thanks-bar" role="img" aria-label="{{ share }}% thanked"><span style="width:{{ share }}%"></span></div>
+  </div>
+
+  {% if following %}
+  <div class="thanks-next sheet">
+    <div class="thanks-next-head">
+      <p class="eyebrow">Next to thank</p>
+      <h2>{{ following.name }}</h2>
+      <p class="quiet">{{ following.reply_words }}{% if following.side %} · {{ following.get_side_display }}{% endif %} · {{ following.phone|phone }}</p>
+    </div>
+    <div class="thanks-message">
+      <p class="thanks-message-label">Their message</p>
+      <pre>{{ following.text }}</pre>
+    </div>
+    <div class="thanks-actions">
+      <form class="send-form thanks-next-form" method="post" action="{% url 'couple:thanks_send' following.pk %}" target="_blank">
+        {% csrf_token %}
+        <button class="button is-whatsapp" data-done="Sent">
+          <svg class="icon"><use href="#i-send"/></svg><span>Send on WhatsApp</span>
+        </button>
+      </form>
+      <a class="button is-quiet" href="{{ following.thanks_path }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-open"/></svg><span>See their note</span></a>
+    </div>
+  </div>
+  {% endif %}
+
+  <section class="sheet list-sheet" aria-label="Guests to thank">
+    <nav class="stage-tabs" aria-label="Show guests who">
+      {% for tab in tabs %}
+        <a href="?show={{ tab.key }}" class="is-{{ tab.key }}"{% if show == tab.key %} aria-current="true"{% endif %}>
+          {{ tab.label }}<span class="count">{{ tab.thanked }}/{{ tab.count }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+
+    {% if guests %}
+    <ul class="thanks-list">
+      {% for guest in guests %}
+      <li{% if guest.thanked_at %} class="is-thanked"{% endif %}>
+        <div class="who">
+          <a class="name" href="{% url 'couple:guest' guest.pk %}">{{ guest.name }}</a>
+          <span class="thanks-state">
+            {% if guest.thanked_at %}<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Thanked {{ guest.thanked_at|date:"j M" }}
+            {% elif not guest.phone %}No WhatsApp number{% else %}Not thanked yet{% endif %}
+            {% if guest.side %}<span class="quiet"> · {{ guest.get_side_display }}</span>{% endif %}
+          </span>
+        </div>
+        <div class="thanks-row-actions">
+          {% if guest.phone %}
+          <form class="send-form" method="post" action="{% url 'couple:thanks_send' guest.pk %}" target="_blank">
+            {% csrf_token %}
+            <button class="button is-small{% if guest.thanked_at %} is-quiet{% else %} is-whatsapp{% endif %}" data-done="Sent">
+              <svg class="icon"><use href="#i-send"/></svg><span>{% if guest.thanked_at %}Send again{% else %}Send{% endif %}</span>
+            </button>
+          </form>
+          {% endif %}
+          <button type="button" class="button is-quiet is-small copy-link" data-link="{{ guest.thanks_path }}" aria-label="Copy {{ guest.name }}'s link"><svg class="icon"><use href="#i-copy"/></svg><span>Copy link</span></button>
+          <a class="button is-quiet is-small" href="{{ guest.thanks_path }}" target="_blank" rel="noopener" aria-label="See {{ guest.name }}'s note"><svg class="icon"><use href="#i-open"/></svg><span>See</span></a>
+          <form method="post" action="{% url 'couple:thanks_mark' guest.pk %}" class="thanks-mark">
+            {% csrf_token %}<input type="hidden" name="show" value="{{ show }}">
+            <button class="text-button">{% if guest.thanked_at %}Mark not thanked{% else %}Thanked another way{% endif %}</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="empty quiet">Nobody here.</p>
+    {% endif %}
+  </section>
+</section>
+
+{# ---------------------------------------------------------------- General #}
+<section class="thanks-panel" data-panel="general" role="tabpanel"{% if mode != 'general' %} hidden{% endif %}>
+  <div class="thanks-general">
+    <div class="sheet thanks-general-sheet">
+      <p class="eyebrow">The link for everyone</p>
+      <a class="thanks-big-link" href="/thank-you" target="_blank" rel="noopener">{{ general_link }}</a>
+      <div class="thanks-actions">
+        <button type="button" class="button copy-link" data-link="/thank-you"><svg class="icon"><use href="#i-copy"/></svg><span>Copy link</span></button>
+        <a class="button is-quiet" href="/thank-you" target="_blank" rel="noopener"><svg class="icon"><use href="#i-open"/></svg><span>Open it</span></a>
+      </div>
+
+      <div class="thanks-message">
+        <p class="thanks-message-label">The message</p>
+        <pre id="general-text">{{ general_text }}</pre>
+      </div>
+      <div class="thanks-actions">
+        <a class="button is-whatsapp" href="{{ general_share }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-send"/></svg><span>Share on WhatsApp</span></a>
+        <button type="button" class="button is-quiet copy-text" data-copy="#general-text"><svg class="icon"><use href="#i-copy"/></svg><span>Copy message</span></button>
+      </div>
+      <ol class="how-steps thanks-how">
+        <li><b>Share on WhatsApp</b> opens WhatsApp with the message written. Choose a family group, a chat, or <b>My status</b>.</li>
+        <li><b>Copy message</b> to paste it into Facebook, Instagram, SMS or email.</li>
+        <li>This note thanks everyone together, without a name. Guests sent a personal note see their own instead.</li>
+      </ol>
+    </div>
+
+    <figure class="thanks-phone" aria-label="What guests see">
+      <div class="thanks-phone-frame"><iframe src="/thank-you" title="The thank-you note, as guests see it" loading="lazy"></iframe></div>
+      <figcaption>What everyone sees</figcaption>
+    </figure>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  'use strict';
+  // The switch changes the panel at once, and the address keeps it for a reload.
+  const tabs = [...document.querySelectorAll('.thanks-switch [role=tab]')];
+  const panels = [...document.querySelectorAll('.thanks-panel')];
+  tabs.forEach(tab => tab.addEventListener('click', event => {
+    event.preventDefault();
+    const mode = tab.dataset.mode;
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+    panels.forEach(p => { p.hidden = p.dataset.panel !== mode; });
+    const url = new URL(location.href);
+    url.searchParams.set('mode', mode);
+    history.replaceState(null, '', url);
+  }));
+  // Copy the message, ready to paste anywhere.
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('.copy-text');
+    if (!button) return;
+    const text = document.querySelector(button.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); } catch { window.prompt('Copy this message:', text); return; }
+    const words = button.querySelector('span');
+    words.textContent = 'Copied';
+    setTimeout(() => { words.textContent = 'Copy message'; }, 1600);
+  });
+  // After "Send on WhatsApp" for the next guest, the page moves on to the one after.
+  document.querySelector('.thanks-next-form')?.addEventListener('submit', () => {
+    setTimeout(() => location.reload(), 1400);
+  });
+})();
+</script>
+{% endblock %}

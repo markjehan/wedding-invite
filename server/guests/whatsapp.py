@@ -108,3 +108,74 @@ def table_message(guest, table, link, *, days, hour, show_map, show_mates, chang
 def text_url(guest, text):
     """WhatsApp, open on a chat with the guest and these words already written."""
     return f'https://api.whatsapp.com/send?phone={guest.phone}&text={quote(text)}'
+
+
+# The thank-you messages, sent after the wedding from the Thank you page. English only, like the
+# invitation; the note they link to (thank-you.html) is in both languages. Each guest's words follow
+# their reply: thanks for coming, thanks for their wishes from afar, or thanks for their love. {link}
+# is their own thank-you note. THANKS_ALL goes with the plain link, to share in a group, a chat or
+# a WhatsApp Status.
+THANKS = {
+    'yes': (
+        'Dear {name},\n'
+        '\n'
+        'Thank you so much for celebrating our wedding with us. 🤍 Having you there made our day '
+        'more special than words can say.\n'
+        '\n'
+        "We've written a little thank-you note for you 👇\n"
+        '{link}\n'
+        '\n'
+        'With love and gratitude,\n'
+        'Naveen & Dulanjani 🌸'
+    ),
+    'no': (
+        'Dear {name},\n'
+        '\n'
+        'Thank you for your love and kind wishes on our wedding day. 🤍 We missed you, and we felt '
+        'your blessings all the same.\n'
+        '\n'
+        "We've written a little thank-you note for you 👇\n"
+        '{link}\n'
+        '\n'
+        'With love and gratitude,\n'
+        'Naveen & Dulanjani 🌸'
+    ),
+    '': (
+        'Dear {name},\n'
+        '\n'
+        'Thank you for all your love and blessings as we began our forever together. 🤍\n'
+        '\n'
+        "We've written a little thank-you note for you 👇\n"
+        '{link}\n'
+        '\n'
+        'With love and gratitude,\n'
+        'Naveen & Dulanjani 🌸'
+    ),
+}
+
+THANKS_ALL = (
+    'To all our dear family and friends 🤍\n'
+    '\n'
+    'Thank you for celebrating our wedding with us, in person and in spirit. Your love, blessings and '
+    'kind wishes made our day more beautiful than we could have imagined. ✨\n'
+    '\n'
+    'A little thank-you note from us 👇\n'
+    '{link}\n'
+    '\n'
+    'With love and gratitude,\n'
+    'Naveen & Dulanjani 🌸'
+)
+
+
+def thanks_message(guest, link):
+    return THANKS.get(guest.reply, THANKS['']).format(name=guest.name, link=link)
+
+
+def thanks_all(link):
+    return THANKS_ALL.format(link=link)
+
+
+def share_url(text):
+    """WhatsApp with these words written and no one chosen yet: the couple pick a chat, a group or
+    their Status themselves."""
+    return f'https://api.whatsapp.com/send?text={quote(text)}'

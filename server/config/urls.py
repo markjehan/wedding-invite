@@ -9,6 +9,7 @@ urlpatterns = [
     path('admin/', include('guests.couple_urls')),
     path('accounts/', include('allauth.urls')),
     path('', views.general),
+    re_path(r'^thank-you/?$', views.thank_you),
     re_path(rf'^(?P<code>{PATTERN})$', views.personal),
     re_path(rf'^(?P<code>{PATTERN})/reply$', views.reply),
     re_path(rf'^(?P<code>{PATTERN})/opened$', views.opened),

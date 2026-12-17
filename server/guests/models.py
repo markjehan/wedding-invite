@@ -54,6 +54,8 @@ class Guest(models.Model):
     table = models.ForeignKey('Table', null=True, blank=True, on_delete=models.SET_NULL, related_name='guests')
     table_sent_at = models.DateTimeField(null=True, blank=True)
     table_sent_number = models.SmallIntegerField(null=True, blank=True)
+    # When their thank-you note was sent from the Thank you page, after the wedding.
+    thanked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['name']

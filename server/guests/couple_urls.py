@@ -1,7 +1,7 @@
 """The couple's pages, under /admin/ (see guests/dashboard.py)."""
 from django.urls import path
 
-from . import dashboard, tables
+from . import dashboard, tables, thanks
 
 app_name = 'couple'
 urlpatterns = [
@@ -26,6 +26,9 @@ urlpatterns = [
     path('tables/hotel/', tables.hotel, name='tables_hotel'),
     path('tables/hotel.xlsx', tables.hotel_sheet, name='tables_hotel_sheet'),
     path('tables/board/', tables.board, name='tables_board'),
+    path('thank-you/', thanks.page, name='thanks'),
+    path('thank-you/<int:pk>/send/', thanks.send, name='thanks_send'),
+    path('thank-you/<int:pk>/mark/', thanks.mark, name='thanks_mark'),
     path('help/', dashboard.help_page, name='help'),
     path('where-replies-go/', dashboard.reply_numbers, name='numbers'),
     path('add-from-excel/', dashboard.import_sheet, name='import'),

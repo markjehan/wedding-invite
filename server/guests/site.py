@@ -67,15 +67,17 @@ def content_type(path):
     return mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
 
 
-def page(data, base='', card=None, table=False):
+def page(data, base='', card=None, table=False, file=None):
     """index.html with what the page needs to know about this visit, as JSON for invitation.js.
 
     `base` is the site's address, like https://wedding-invite-mark-6689.vercel.app: the link card's
     picture is given in full, because WhatsApp will not follow a relative address to fetch it. `card`
     ({image, title, alt}) changes the link card itself: a guest's table link shows their table. With
-    `table`, it is table.html instead: the small page a table message opens.
+    `table`, it is table.html instead: the small page a table message opens. `file` names another page
+    of the same kind, like thank-you.html.
     """
-    text = (Path(settings.SITE_DIR) / 'table.html').read_text(encoding='utf-8') if table else _index()[0]
+    file = file or ('table.html' if table else None)
+    text = (Path(settings.SITE_DIR) / file).read_text(encoding='utf-8') if file else _index()[0]
     if '</head>' not in text:
         raise ValueError('The page has no </head> to put the guest details before.')
     if card:

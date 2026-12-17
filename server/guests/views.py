@@ -1,4 +1,5 @@
 import json
+from urllib.parse import quote_plus
 
 from django.conf import settings
 from django.core.handlers.wsgi import get_str_from_wsgi
@@ -6,6 +7,7 @@ from django.db import DatabaseError
 from django.db.models import F
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.utils import timezone
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_safe
 
@@ -13,9 +15,9 @@ from . import names, seating, site
 from .models import Guest, ReplyTo
 
 
-def _page(request, data, status=200, card=None, table=False):
+def _page(request, data, status=200, card=None, table=False, file=None):
     base = settings.SITE_URL or request.build_absolute_uri('/').rstrip('/')
-    response = HttpResponse(site.page(data, base, card, table), status=status)
+    response = HttpResponse(site.page(data, base, card, table, file), status=status)
     # A personal page carries the guest's name and reply: never kept by a browser or a proxy, never
     # listed by a search engine.
     response['Cache-Control'] = 'no-store'
@@ -58,6 +60,37 @@ def _board():
     """From the morning of the wedding, the plain invitation and a name that is not on the list point
     to the seating board at the entrance (seating.board_shown never asks the database)."""
     return {'board': True} if seating.board_shown() else {}
+
+
+# The couple's Thank you page shows it in a phone-sized frame; no other site may.
+@xframe_options_sameorigin
+@require_safe
+def thank_you(request):
+    """The thank-you note, sent after the wedding (thank-you.html).
+
+    The plain link, /thank-you, thanks everyone together and can be shared anywhere. A guest's own
+    link, /thank-you?name=Their+Name (or ?g=<code> when two guests' names read the same), greets them
+    by name, and the words follow their reply: thanks for coming, or thanks for their wishes from afar.
+    A name not on the list is still greeted, with the words for everyone.
+    """
+    data = {'mode': 'thanks'}
+    name = names.from_query(get_str_from_wsgi(request.environ, 'QUERY_STRING', ''))
+    code = (request.GET.get('g') or '').strip().lower()
+    try:
+        guest = Guest.objects.filter(code=code).first() if code else names.find(name) if name else None
+    except DatabaseError:
+        guest = None
+    if guest:
+        paths = None
+        try:
+            paths = names.paths()
+        except DatabaseError:
+            pass
+        data.update(name=guest.name, nameSi=guest.name_si, came=guest.reply,
+                    link=paths(guest) if paths else f'/{guest.code}')
+    elif name:
+        data.update(name=name, link='/?name=' + quote_plus(name))
+    return _page(request, data, file='thank-you.html')
 
 
 @require_safe

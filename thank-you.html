@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#f7f2e8">
+  <meta name="color-scheme" content="only light">
+  <title>Thank you · Naveen &amp; Dulanjani</title>
+  <link rel="icon" href="assets/materials/brass-seal-monogram-512.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Thank you, from Naveen &amp; Dulanjani">
+  <meta property="og:description" content="A little thank-you note from us, with love.">
+  <meta property="og:image" content="assets/couple/thank-you-card-v1.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Thank you, from Naveen and Dulanjani">
+  <!-- The thank-you note, sent after the wedding. One page for everyone: the plain link
+       (/thank-you) thanks everyone together; a guest's own link (/thank-you?name=...) greets them by
+       name, and the words follow their reply: thanks for coming, or thanks for their wishes from afar.
+       Served by the server (views.thank_you) with #invite-data, like table.html. Both languages are
+       below; a change to one is made to the other too. -->
+  <style>
+    @font-face{font-family:Italiana;src:url('assets/fonts/italiana-regular.ttf') format('truetype');font-display:swap}
+    @font-face{font-family:Manrope;src:url('assets/fonts/manrope-regular.ttf') format('truetype');font-display:swap}
+    @font-face{font-family:Script;src:url('assets/fonts/pinyon-script.ttf') format('truetype');font-display:swap}
+    @font-face{font-family:Vibes;src:url('assets/fonts/greatvibes.ttf') format('truetype');font-display:swap}
+    @font-face{font-family:SinhalaSerif;src:url('assets/fonts/noto-serif-sinhala-light.woff') format('woff');font-display:swap}
+    @font-face{font-family:SinhalaScript;src:url('assets/fonts/sinhala-script.woff') format('woff');font-display:swap}
+    :root{--paper:#f7f2e8;--light:#fffaf2;--line:#c8b58f;--gold:#ae8d55;--gold-soft:#d9c296;--ink:#57452f;--action:#785c32;--soft:#7d6a4f;
+      --ease:cubic-bezier(.23,1,.32,1)}
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:400 17px/1.7 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+      background:radial-gradient(120% 70% at 50% 0%,#fffaf1 0%,#f7f2e8 55%,#efe5d2 100%);overflow-x:hidden;
+      padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+    html[lang=si] body{font-family:SinhalaSerif,Manrope,system-ui,sans-serif;line-height:1.85}
+    ::selection{background:#ecdfc3}
+    main{position:relative;z-index:1;max-width:660px;margin:0 auto;text-align:center}
+
+    .lang{display:flex;justify-content:flex-end;gap:6px}
+    .lang button{font:inherit;font-family:Manrope,SinhalaSerif,sans-serif;font-size:14px;line-height:1;color:var(--action);background:#fffaf2b3;border:1px solid var(--line);border-radius:99px;padding:0 15px;min-height:38px;cursor:pointer;transition:background .2s,border-color .2s}
+    .lang button[aria-pressed=true]{background:var(--light);border-color:var(--gold);color:var(--ink)}
+
+    /* The heading: the seal, a small line, and the words in the couple's own script. */
+    .hero{padding:10px 0 6px}
+    .seal{display:block;width:92px;height:92px;margin:4px auto 10px;filter:drop-shadow(0 10px 18px #6b51302e)}
+    .eyebrow{margin:0;font-size:12.5px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
+    html[lang=si] .eyebrow{letter-spacing:.04em;font-size:15px}
+    h1{margin:2px 0 0;font:400 clamp(66px,19vw,108px)/1.05 Script,Vibes,cursive;color:var(--ink);letter-spacing:0}
+    html[lang=si] h1{font-family:SinhalaScript,SinhalaSerif,serif;font-size:clamp(54px,15vw,84px);line-height:1.3;padding-top:6px}
+    .names{margin:6px 0 0;font:400 clamp(20px,5.4vw,25px)/1.3 Italiana,Georgia,serif;letter-spacing:.06em}
+    .names .amp{color:var(--gold);padding:0 .15em}
+    html[lang=si] .names{font-family:SinhalaSerif,serif;letter-spacing:0;font-size:20px}
+    .date{margin:6px 0 0;font-size:13px;letter-spacing:.26em;text-transform:uppercase;color:var(--soft)}
+    html[lang=si] .date{letter-spacing:.02em;font-size:15px}
+    .rule{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px auto 0;color:var(--gold);width:min(280px,70%)}
+    .rule::before,.rule::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold-soft))}
+    .rule::after{transform:scaleX(-1)}
+    .rule svg{width:14px;height:14px}
+
+    /* Three prints from the pre-shoot, dealt onto the table and fanned. */
+    .prints{position:relative;height:clamp(270px,72vw,400px);margin:26px auto 8px;max-width:560px}
+    .print{position:absolute;left:50%;top:50%;width:clamp(150px,40vw,222px);margin:0;padding:8px 8px 30px;background:#fffdf8;border-radius:3px;
+      box-shadow:0 1px 1px #5a46301a,0 18px 36px -14px #5a463059;
+      transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r));transition:transform .7s var(--ease),box-shadow .4s;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .print img{display:block;width:100%;aspect-ratio:880/1323;height:auto;object-fit:cover;border-radius:1px;background:#e9dfcd}
+    .print:nth-child(1){--x:-62%;--y:4%;--r:-8deg;z-index:1}
+    .print:nth-child(2){--x:0%;--y:-3%;--r:1.5deg;z-index:3}
+    .print:nth-child(3){--x:62%;--y:5%;--r:7deg;z-index:2}
+    .print.is-top{z-index:4;box-shadow:0 1px 1px #5a46301a,0 26px 46px -14px #5a463070}
+    @media (hover:hover){.print:hover{transform:translate(-50%,-50%) translate(var(--x),calc(var(--y) - 10px)) rotate(var(--r))}}
+    .ready .print{animation:deal .9s var(--ease) both}
+    .ready .print:nth-child(1){animation-delay:.25s}.ready .print:nth-child(2){animation-delay:.1s}.ready .print:nth-child(3){animation-delay:.4s}
+    @keyframes deal{from{opacity:0;transform:translate(-50%,-30%) translate(0,0) rotate(0deg) scale(.92)}}
+
+    /* The letter itself, on the invitation's paper with its magnolia borders. */
+    .letter{position:relative;margin:22px auto 0;padding:46px 58px 40px;text-align:left;border-radius:4px;
+      background:linear-gradient(#fffaf2d6,#fffaf2d6),url('assets/magnolia-suite/paper-flora-left.webp') left top/18.55% auto repeat-y,url('assets/magnolia-suite/paper-flora-right.webp') right top/18.55% auto repeat-y,url('assets/magnolia-suite/paper-plain.webp') center/cover;
+      box-shadow:0 1px 2px #5a463014,0 30px 60px -30px #5a46305c;outline:1px solid #c8b58f80;outline-offset:-12px}
+    .letter .inner{max-width:440px;margin:0 auto}
+    .dear{margin:0 0 14px;font:400 30px/1.3 Script,Vibes,cursive;color:var(--ink)}
+    html[lang=si] .dear{font:400 21px/1.5 SinhalaSerif,serif}
+    .letter p.body{margin:0 0 14px;font-size:16.5px;color:#5c4a33;text-wrap:pretty}
+    html[lang=si] .letter p.body{font-size:16px}
+    .sign{margin:24px 0 0;font-size:15.5px;color:var(--soft)}
+    .from{display:block;margin-top:4px;font:400 36px/1.2 Script,Vibes,cursive;color:var(--ink)}
+    html[lang=si] .from{font:400 22px/1.5 SinhalaSerif,serif;margin-top:6px}
+    .ready .letter{animation:rise 1s var(--ease) .55s both}
+    @keyframes rise{from{opacity:0;transform:translateY(18px)}}
+    .ready .hero > *{animation:fade .9s var(--ease) both}
+    .ready .hero > :nth-child(2){animation-delay:.08s}.ready .hero > :nth-child(3){animation-delay:.16s}.ready .hero > :nth-child(4){animation-delay:.24s}.ready .hero > :nth-child(5){animation-delay:.3s}
+    @keyframes fade{from{opacity:0;transform:translateY(8px)}}
+
+    .again{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:28px;min-height:52px;padding:12px 28px;border-radius:99px;
+      background:var(--action);color:#fffaf2;text-decoration:none;font-size:15.5px;letter-spacing:.04em;box-shadow:0 12px 26px -14px #5a4630aa;transition:background .2s,transform .2s var(--ease)}
+    .again:hover{background:#654c28}
+    .again:active{transform:scale(.97)}
+    .again svg{width:17px;height:17px}
+    .lang button:focus-visible,.again:focus-visible,.print:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+    .foot{margin:20px 0 0;font-size:13.5px;color:var(--soft)}
+
+    /* Petals drifting down behind everything. */
+    .petals{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+    .petal{position:absolute;top:-6vh;width:var(--s);height:calc(var(--s) * .8);border-radius:80% 0 80% 0;opacity:.55;
+      background:linear-gradient(135deg,#fbe9e2,#efc9bd 60%,#e3b2a3);animation:fall var(--d) linear var(--w) infinite}
+    @keyframes fall{0%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(var(--sway),55vh) rotate(200deg)}100%{transform:translate(0,112vh) rotate(400deg)}}
+
+    @media (max-width:560px){
+      .letter{padding:34px 26px 30px;outline-offset:-9px;
+        background:linear-gradient(#fffaf2e6,#fffaf2e6),url('assets/magnolia-suite/paper-flora-left.webp') left top/18.55% auto repeat-y,url('assets/magnolia-suite/paper-flora-right.webp') right top/18.55% auto repeat-y,url('assets/magnolia-suite/paper-plain.webp') center/cover}
+      .print{padding:6px 6px 22px}
+      .print:nth-child(1){--x:-56%}.print:nth-child(3){--x:56%}
+    }
+    @media (prefers-reduced-motion:reduce){
+      .ready .print,.ready .letter,.ready .hero > *{animation:none}
+      .print{transition:none}
+      .petals{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="petals" aria-hidden="true"></div>
+  <main>
+    <div class="lang" role="group" aria-label="Language / භාෂාව">
+      <button type="button" data-lang="en" lang="en">English</button>
+      <button type="button" data-lang="si" lang="si">සිංහල</button>
+    </div>
+    <header class="hero">
+      <img class="seal" src="assets/materials/brass-seal-monogram-512.webp" alt="" width="92" height="92">
+      <p class="eyebrow" data-say="eyebrow">With love &amp; gratitude</p>
+      <h1 data-say="title">Thank you</h1>
+      <p class="names" data-say="names">Naveen <span class="amp">&amp;</span> Dulanjani</p>
+      <p class="date" data-say="date">7 · December · 2026</p>
+      <div class="rule" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1 15 8 8 15 1 8Z" fill="none" stroke="currentColor"/></svg></div>
+    </header>
+
+    <section class="prints" aria-label="Photographs of Naveen and Dulanjani">
+      <figure class="print" tabindex="0"><img src="assets/couple/album/album-08.webp" alt="" width="880" height="1323" decoding="async"></figure>
+      <figure class="print" tabindex="0"><img src="assets/couple/album/album-02.webp" alt="" width="880" height="1323" decoding="async"></figure>
+      <figure class="print" tabindex="0"><img src="assets/couple/album/album-05.webp" alt="" width="880" height="1323" decoding="async"></figure>
+    </section>
+
+    <article class="letter" aria-live="polite"><div class="inner" id="note"></div></article>
+
+    <a class="again" id="again" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v12H3z"/><path d="m3 7 9 7 9-7"/></svg><span data-say="again">Look back at our invitation</span></a>
+    <p class="foot" data-say="foot">Centrium Ballroom, Avenra Gardens, Negombo</p>
+  </main>
+  <script>
+  (()=>{
+    'use strict';
+    // The words, in both languages. "came" is their reply: 'yes' (they were there), 'no' (they could
+    // not come), or '' (no reply, or the plain link for everyone).
+    const SAID={
+      en:{eyebrow:'With love & gratitude',title:'Thank you',names:'Naveen <span class="amp">&amp;</span> Dulanjani',date:'7 · December · 2026',
+        dear:n=>`Dear ${n},`,all:'To our dearest family and friends,',
+        yes:['Thank you for being with us on the 7th of December. Your presence, your smiles and your blessings made our wedding day more beautiful than we ever imagined.',
+             'Every hug, every kind word and every moment we shared with you is now a memory we will hold close for the rest of our lives.',
+             'Thank you for celebrating the beginning of our forever with us.'],
+        no:['Although you could not be with us on the 7th of December, we felt your love and blessings all the same.',
+            'Thank you for your kind wishes, and for keeping us in your thoughts as we began our life together.',
+            'We hope to celebrate with you very soon.'],
+        none:['To everyone who celebrated with us, in person or in spirit: thank you. Your love, your blessings and your kind wishes made our wedding day more beautiful than we ever imagined.',
+              'We are so grateful to have each of you in our lives, and we will carry the memories of the 7th of December with us always.'],
+        sign:'With all our love and gratitude,',from:'Naveen & Dulanjani',
+        again:'Look back at our invitation',foot:'Centrium Ballroom, Avenra Gardens, Negombo',photos:'Photographs of Naveen and Dulanjani'},
+      si:{eyebrow:'ආදරයෙන් සහ කෘතඥතාවයෙන්',title:'ස්තූතියි',names:'නවීන් <span class="amp">&amp;</span> දුලංජනී',date:'2026 දෙසැම්බර් 7',
+        dear:n=>`ආදරණීය ${n},`,all:'අපගේ ආදරණීය පවුලේ සැමට සහ මිතුරන්ට,',
+        yes:['දෙසැම්බර් 7 වැනිදා අප සමඟ එක්වීම ගැන ඔබට බොහොම ස්තූතියි. ඔබගේ පැමිණීම, සිනහව සහ ආශීර්වාද අපගේ විවාහ දිනය අප සිතුවාටත් වඩා සුන්දර කළේය.',
+             'ඔබ සමඟ ගත කළ සෑම මොහොතක්ම, සෑම කරුණාවන්ත වචනයක්ම අප ජීවිත කාලය පුරාම හදවතින් රැකගන්නා මතකයක් වනු ඇත.',
+             'අපගේ සදාකාලික ගමනේ ආරම්භය අප සමඟ සැමරීම ගැන ඔබට ස්තූතියි.'],
+        no:['දෙසැම්බර් 7 වැනිදා ඔබට අප සමඟ එක්විය නොහැකි වුවද, ඔබගේ ආදරය සහ ආශීර්වාද අපට එලෙසම දැනුණා.',
+            'අප අලුත් ජීවිතය අරඹන මොහොතේ අප සිහිකර සුබ පැතුම් එවීම ගැන ඔබට බොහොම ස්තූතියි.',
+            'ඉක්මනින්ම ඔබ සමඟ එක්ව සැමරීමට අපි බලාපොරොත්තු වෙමු.'],
+        none:['පැමිණ හෝ හදවතින් අප සමඟ සැමරූ ඔබ සැමට බොහොම ස්තූතියි. ඔබගේ ආදරය, ආශීර්වාද සහ සුබ පැතුම් අපගේ විවාහ දිනය අප සිතුවාටත් වඩා සුන්දර කළේය.',
+              'ඔබ සැම අපගේ ජීවිතයේ සිටීම ගැන අපි ඉතා කෘතඥ වෙමු. දෙසැම්බර් 7 වැනිදා මතකයන් අපි සදාකාලිකව හදවතින් රැගෙන යන්නෙමු.'],
+        sign:'අපගේ මුළු හදවතින්ම ආදරයෙන් සහ කෘතඥතාවයෙන්,',from:'නවීන් සහ දුලංජනී',
+        again:'අපගේ ආරාධනාව නැවත බලන්න',foot:'සෙන්ට්‍රියම් බෝල් රූම්, ඇවෙන්රා ගාර්ඩ්න්ස්, මීගමුව',photos:'නවීන් සහ දුලංජනීගේ ඡායාරූප'}
+    };
+    const me=(()=>{try{return JSON.parse(document.getElementById('invite-data').textContent)}catch{return null}})()||{};
+    const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const note=document.getElementById('note');
+    // Their own invitation, or the plain one.
+    document.getElementById('again').href=me.link||'/';
+    let lang='en';try{const l=localStorage.getItem('nd-language');if(l==='si'||l==='en')lang=l;}catch{}
+    const paint=()=>{
+      const S=SAID[lang];
+      document.documentElement.lang=lang;
+      document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+      document.querySelectorAll('[data-say]').forEach(el=>{el.innerHTML=S[el.dataset.say];});
+      document.querySelector('.prints').setAttribute('aria-label',S.photos);
+      const name=lang==='si'&&me.nameSi?me.nameSi:me.name;
+      // A guest who answered gets the words for their answer; everyone else the words for all.
+      const words=name&&(me.came==='yes'||me.came==='no')?S[me.came]:S.none;
+      note.innerHTML=`<p class="dear">${esc(name?S.dear(name):S.all)}</p>`
+        +words.map(p=>`<p class="body">${esc(p)}</p>`).join('')
+        +`<p class="sign">${esc(S.sign)}<span class="from">${esc(S.from)}</span></p>`;
+    };
+    paint();
+    document.querySelector('.lang').addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b||b.dataset.lang===lang)return;
+      lang=b.dataset.lang;try{localStorage.setItem('nd-language',lang);}catch{}paint();
+    });
+    // Tapping a print lifts it to the top of the pile.
+    const prints=[...document.querySelectorAll('.print')];
+    const lift=p=>{prints.forEach(x=>x.classList.toggle('is-top',x===p));};
+    prints.forEach(p=>{p.addEventListener('click',()=>lift(p));p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();lift(p);}});});
+    requestAnimationFrame(()=>document.body.classList.add('ready'));
+    // A few petals, fewer on a small screen.
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const box=document.querySelector('.petals'),n=innerWidth<600?10:18;let h='';
+      for(let i=0;i<n;i++){const r=Math.random;
+        h+=`<span class="petal" style="left:${(r()*100).toFixed(1)}%;--s:${(9+r()*9).toFixed(1)}px;--d:${(11+r()*10).toFixed(1)}s;--w:${(-r()*20).toFixed(1)}s;--sway:${(r()*80-40).toFixed(0)}px"></span>`;}
+      box.innerHTML=h;
+    }
+  })();
+  </script>
+</body>
+</html>
