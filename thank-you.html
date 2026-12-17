@@ -20,7 +20,33 @@
        (/thank-you) thanks everyone together; a guest's own link (/thank-you?name=...) greets them by
        name, and the words follow their reply: thanks for coming, or thanks for their wishes from afar.
        Served by the server (views.thank_you) with #invite-data, like table.html. Both languages are
-       below; a change to one is made to the other too. -->
+       below; a change to one is made to the other too.
+
+       It opens straight onto the note, like the table page. On it: the pile of prints (swipe or tap to shuffle,
+       tap the front one to see it full screen), the letter writing itself in, and the seal at the
+       top throwing petals when pressed.
+
+       Each screen gets its own layout, named before first paint as the invitation names it
+       (data-device = phone / tablet / laptop / desktop, same rules as index.html):
+       - phone held upright: one column; phone on its side: photos left, letter right, made compact.
+       - tablet upright: one column, larger; tablet on its side, laptop, desktop: two columns, the
+         photos staying in view while the letter scrolls. -->
+  <script>(function(){
+    var root=document.documentElement,nav=navigator,ua=nav.userAgent||'',touches=nav.maxTouchPoints||0;
+    root.className+=' js';
+    function sense(){
+      var w=screen.width||innerWidth,h=screen.height||innerHeight,
+          short=Math.min(w,h),long=Math.max(w,h,innerWidth),
+          coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches),
+          ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&touches>1),
+          phone=!ipad&&short<600&&(coarse||/Mobi|iPhone|iPod|Android/.test(ua)),
+          tablet=!phone&&(ipad||(coarse&&short<1200)||(/Android|Tablet|Silk|Kindle/.test(ua)&&touches>0)),
+          kind=phone?'phone':tablet?'tablet':long>=1800?'desktop':'laptop';
+      if(root.getAttribute('data-device')!==kind)root.setAttribute('data-device',kind);
+    }
+    try{sense();addEventListener('resize',sense)}catch(e){}
+    if(/iPhone|iPod|iPad/.test(ua)||(/Macintosh/.test(ua)&&touches>1))root.setAttribute('data-ios','');
+  })();</script>
   <style>
     @font-face{font-family:Italiana;src:url('assets/fonts/italiana-regular.ttf') format('truetype');font-display:swap}
     @font-face{font-family:Manrope;src:url('assets/fonts/manrope-regular.ttf') format('truetype');font-display:swap}
@@ -29,124 +55,248 @@
     @font-face{font-family:SinhalaSerif;src:url('assets/fonts/noto-serif-sinhala-light.woff') format('woff');font-display:swap}
     @font-face{font-family:SinhalaScript;src:url('assets/fonts/sinhala-script.woff') format('woff');font-display:swap}
     :root{--paper:#f7f2e8;--light:#fffaf2;--line:#c8b58f;--gold:#ae8d55;--gold-soft:#d9c296;--ink:#57452f;--action:#785c32;--soft:#7d6a4f;
-      --ease:cubic-bezier(.23,1,.32,1)}
+      --ease:cubic-bezier(.23,1,.32,1);
+      /* Sizes each screen tunes below: the prints' width, the heading, the letter's type. */
+      --pw:clamp(158px,46vw,236px);--h1:clamp(66px,19vw,104px);--seal:88px;--body:16.5px;--dear:30px;--from:38px}
     *{box-sizing:border-box}
     html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:400 17px/1.7 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
-      background:radial-gradient(120% 70% at 50% 0%,#fffaf1 0%,#f7f2e8 55%,#efe5d2 100%);overflow-x:hidden;
-      padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+      background:radial-gradient(120% 70% at 50% 0%,#fffaf1 0%,#f7f2e8 55%,#efe5d2 100%) fixed;overflow-x:hidden;-webkit-tap-highlight-color:transparent;
+      padding:0 max(16px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
     html[lang=si] body{font-family:SinhalaSerif,Manrope,system-ui,sans-serif;line-height:1.85}
     ::selection{background:#ecdfc3}
-    main{position:relative;z-index:1;max-width:660px;margin:0 auto;text-align:center}
+    button{font:inherit;color:inherit;touch-action:manipulation}
+    :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+    html.is-locked,html.is-locked body{overflow:hidden}
 
-    .lang{display:flex;justify-content:flex-end;gap:6px}
-    .lang button{font:inherit;font-family:Manrope,SinhalaSerif,sans-serif;font-size:14px;line-height:1;color:var(--action);background:#fffaf2b3;border:1px solid var(--line);border-radius:99px;padding:0 15px;min-height:38px;cursor:pointer;transition:background .2s,border-color .2s}
+    /* ---- Language, always at hand. */
+    .lang{position:absolute;z-index:60;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:6px}
+    .lang button{font-family:Manrope,SinhalaSerif,sans-serif;font-size:14px;line-height:1;color:var(--action);background:#fffaf2d9;border:1px solid var(--line);border-radius:99px;padding:0 15px;min-height:40px;cursor:pointer;
+      -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .2s,border-color .2s,transform .15s}
+    .lang button:active{transform:scale(.96)}
     .lang button[aria-pressed=true]{background:var(--light);border-color:var(--gold);color:var(--ink)}
 
-    /* The heading: the seal, a small line, and the words in the couple's own script. */
-    .hero{padding:10px 0 6px}
-    .seal{display:block;width:92px;height:92px;margin:4px auto 10px;filter:drop-shadow(0 10px 18px #6b51302e)}
+    /* ---- The page. */
+    main{position:relative;z-index:1;max-width:580px;margin:0 auto;text-align:center;padding-top:max(62px,calc(env(safe-area-inset-top) + 52px))}
+    .layout{display:grid}
+    .hero{padding:0 0 4px}
+    .seal{display:block;width:var(--seal);height:var(--seal);margin:0 auto 10px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%;
+      transition:transform .4s var(--ease)}
+    .seal img{display:block;width:100%;height:100%;filter:drop-shadow(0 10px 18px #6b51302e)}
+    @media (hover:hover){.seal:hover{transform:rotate(-8deg) scale(1.05)}}
+    .seal:active{transform:scale(.92)}
     .eyebrow{margin:0;font-size:12.5px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
     html[lang=si] .eyebrow{letter-spacing:.04em;font-size:15px}
-    h1{margin:2px 0 0;font:400 clamp(66px,19vw,108px)/1.05 Script,Vibes,cursive;color:var(--ink);letter-spacing:0}
-    html[lang=si] h1{font-family:SinhalaScript,SinhalaSerif,serif;font-size:clamp(54px,15vw,84px);line-height:1.3;padding-top:6px}
+    h1{margin:2px 0 0;font:400 var(--h1)/1.05 Script,Vibes,cursive;color:var(--ink)}
+    html[lang=si] h1{font-family:SinhalaScript,SinhalaSerif,serif;font-size:calc(var(--h1) * .78);line-height:1.3;padding-top:6px}
     .names{margin:6px 0 0;font:400 clamp(20px,5.4vw,25px)/1.3 Italiana,Georgia,serif;letter-spacing:.06em}
     .names .amp{color:var(--gold);padding:0 .15em}
     html[lang=si] .names{font-family:SinhalaSerif,serif;letter-spacing:0;font-size:20px}
     .date{margin:6px 0 0;font-size:13px;letter-spacing:.26em;text-transform:uppercase;color:var(--soft)}
     html[lang=si] .date{letter-spacing:.02em;font-size:15px}
-    .rule{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px auto 0;color:var(--gold);width:min(280px,70%)}
+    .rule{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px auto 0;color:var(--gold);width:min(280px,70%)}
     .rule::before,.rule::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold-soft))}
     .rule::after{transform:scaleX(-1)}
     .rule svg{width:14px;height:14px}
 
-    /* Their wedding-day photograph in front, two pre-shoot prints fanned behind it. */
-    .prints{position:relative;height:clamp(320px,88vw,470px);margin:26px auto 8px;max-width:560px}
-    .print{position:absolute;left:50%;top:50%;width:clamp(150px,40vw,222px);margin:0;padding:8px 8px 30px;background:#fffdf8;border-radius:3px;
+    /* ---- The pile of prints. Each sits in a place (front, left, right); shuffling moves the places. */
+    .stack{margin:22px auto 0}
+    .prints{position:relative;height:calc(var(--pw) * 1.78);perspective:1200px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+    .prints-tilt{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s var(--ease);
+      transform:rotateX(calc(var(--ty,0) * -5deg)) rotateY(calc(var(--tx,0) * 7deg))}
+    .print{position:absolute;left:50%;top:50%;width:var(--pw);margin:0;padding:calc(var(--pw) * .035) calc(var(--pw) * .035) calc(var(--pw) * .13);background:#fffdf8;border-radius:3px;cursor:pointer;
       box-shadow:0 1px 1px #5a46301a,0 18px 36px -14px #5a463059;
-      transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r));transition:transform .7s var(--ease),box-shadow .4s;cursor:pointer;-webkit-tap-highlight-color:transparent}
-    .print img{display:block;width:100%;aspect-ratio:880/1323;height:auto;object-fit:cover;border-radius:1px;background:#e9dfcd}
-    .print:nth-child(1){--x:-62%;--y:4%;--r:-8deg;z-index:1}
-    .print:nth-child(2){--x:0%;--y:-3%;--r:1.5deg;z-index:3;width:clamp(180px,50vw,270px)}
-    .print:nth-child(3){--x:62%;--y:5%;--r:7deg;z-index:2}
-    .print.is-top{z-index:4;box-shadow:0 1px 1px #5a46301a,0 26px 46px -14px #5a463070}
-    @media (hover:hover){.print:hover{transform:translate(-50%,-50%) translate(var(--x),calc(var(--y) - 10px)) rotate(var(--r))}}
-    .ready .print{animation:deal .9s var(--ease) both}
-    .ready .print:nth-child(1){animation-delay:.25s}.ready .print:nth-child(2){animation-delay:.1s}.ready .print:nth-child(3){animation-delay:.4s}
-    @keyframes deal{from{opacity:0;transform:translate(-50%,-30%) translate(0,0) rotate(0deg) scale(.92)}}
+      transform:translate(-50%,-50%) translate3d(calc(var(--x) + var(--drag,0px)),var(--y),var(--z)) rotate(calc(var(--r) + var(--dragr,0deg))) scale(var(--s));
+      transition:transform .65s var(--ease),box-shadow .4s,filter .4s}
+    .print img{display:block;width:100%;aspect-ratio:2/3;height:auto;object-fit:cover;border-radius:1px;background:#e9dfcd;pointer-events:none;-webkit-user-drag:none}
+    .print[data-slot=front]{--x:0%;--y:-2%;--r:1.5deg;--s:1;--z:40px;z-index:3;box-shadow:0 1px 1px #5a46301a,0 26px 46px -14px #5a463070}
+    .print[data-slot=right]{--x:56%;--y:5%;--r:7deg;--s:.8;--z:0px;z-index:2;filter:saturate(.9)}
+    .print[data-slot=left]{--x:-56%;--y:4%;--r:-8deg;--s:.8;--z:0px;z-index:1;filter:saturate(.9)}
+    .prints.is-dragging .print{transition:none}
+    @media (hover:hover){.print[data-slot=left]:hover{--x:-62%}.print[data-slot=right]:hover{--x:62%}}
+    .js .print{opacity:0}
+    .ready .print{opacity:1;animation:deal .9s var(--ease) both}
+    .ready .print[data-slot=front]{animation-delay:.05s}.ready .print[data-slot=right]{animation-delay:.25s}.ready .print[data-slot=left]{animation-delay:.4s}
+    @keyframes deal{from{opacity:0;transform:translate(-50%,-20%) rotate(0deg) scale(.9)}}
+    .dots{display:flex;justify-content:center;gap:4px;margin:10px 0 0}
+    .dots button{width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+    .dots button::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--gold-soft);transition:background .3s,transform .3s var(--ease)}
+    .dots button[aria-current=true]::after{background:var(--gold);transform:scale(1.3)}
+    .stack-hint{margin:2px 0 0;font-size:13.5px;color:var(--soft)}
 
-    /* The letter itself, on the invitation's paper with its magnolia borders. */
-    .letter{position:relative;margin:22px auto 0;padding:46px 58px 40px;text-align:left;border-radius:4px;
+    /* ---- The letter, on the invitation's paper with its magnolia borders. */
+    .letter{position:relative;margin:26px auto 0;padding:46px 58px 40px;text-align:left;border-radius:4px;
       background:linear-gradient(#fffaf2d6,#fffaf2d6),url('assets/magnolia-suite/paper-flora-left.webp') left top/18.55% auto repeat-y,url('assets/magnolia-suite/paper-flora-right.webp') right top/18.55% auto repeat-y,url('assets/magnolia-suite/paper-plain.webp') center/cover;
       box-shadow:0 1px 2px #5a463014,0 30px 60px -30px #5a46305c;outline:1px solid #c8b58f80;outline-offset:-12px}
-    .letter .inner{max-width:440px;margin:0 auto}
-    .dear{margin:0 0 14px;font:400 30px/1.3 Script,Vibes,cursive;color:var(--ink)}
-    html[lang=si] .dear{font:400 21px/1.5 SinhalaSerif,serif}
-    .letter p.body{margin:0 0 14px;font-size:16.5px;color:#5c4a33;text-wrap:pretty}
-    html[lang=si] .letter p.body{font-size:16px}
-    .sign{margin:24px 0 0;font-size:15.5px;color:var(--soft)}
-    .from{display:block;margin-top:4px;font:400 36px/1.2 Script,Vibes,cursive;color:var(--ink)}
-    html[lang=si] .from{font:400 22px/1.5 SinhalaSerif,serif;margin-top:6px}
-    .ready .letter{animation:rise 1s var(--ease) .55s both}
+    .letter .inner{max-width:460px;margin:0 auto}
+    .dear{margin:0 0 14px;font:400 var(--dear)/1.3 Script,Vibes,cursive;color:var(--ink)}
+    html[lang=si] .dear{font:400 calc(var(--dear) * .7)/1.5 SinhalaSerif,serif}
+    .letter p.body{margin:0 0 14px;font-size:var(--body);color:#5c4a33;text-wrap:pretty}
+    html[lang=si] .letter p.body{font-size:calc(var(--body) - .5px)}
+    .sign{margin:24px 0 0;font-size:calc(var(--body) - 1px);color:var(--soft)}
+    .from{display:block;margin-top:4px;font:400 var(--from)/1.25 Script,Vibes,cursive;color:var(--ink)}
+    html[lang=si] .from{font:400 calc(var(--from) * .6)/1.5 SinhalaSerif,serif;margin-top:6px}
+    /* Written in as the page opens: lines one by one, then the names as if signed. */
+    .js .letter{opacity:0}
+    .ready .letter{opacity:1;animation:rise 1s var(--ease) .35s both}
+    .js .letter .dear,.js .letter .body,.js .letter .sign{opacity:0}
+    .ready .letter .dear,.ready .letter .body,.ready .letter .sign{opacity:1;animation:line .8s var(--ease) both;animation-delay:calc(.75s + var(--i,0) * .22s)}
+    .js .from{clip-path:inset(-20% 100% -20% 0)}
+    .ready .from{animation:sign 1.8s cubic-bezier(.45,.05,.3,1) both;animation-delay:calc(1.1s + var(--i,0) * .22s)}
     @keyframes rise{from{opacity:0;transform:translateY(18px)}}
-    .ready .hero > *{animation:fade .9s var(--ease) both}
-    .ready .hero > :nth-child(2){animation-delay:.08s}.ready .hero > :nth-child(3){animation-delay:.16s}.ready .hero > :nth-child(4){animation-delay:.24s}.ready .hero > :nth-child(5){animation-delay:.3s}
-    @keyframes fade{from{opacity:0;transform:translateY(8px)}}
+    @keyframes line{from{opacity:0;transform:translateY(8px)}}
+    @keyframes sign{to{clip-path:inset(-20% 0 -20% 0)}}
+    .js .hero > *{opacity:0}
+    .ready .hero > *{opacity:1;animation:line .9s var(--ease) both}
+    .ready .hero > :nth-child(2){animation-delay:.06s}.ready .hero > :nth-child(3){animation-delay:.12s}.ready .hero > :nth-child(4){animation-delay:.18s}.ready .hero > :nth-child(5){animation-delay:.24s}.ready .hero > :nth-child(6){animation-delay:.3s}
 
-    .again{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:28px;min-height:52px;padding:12px 28px;border-radius:99px;
-      background:var(--action);color:#fffaf2;text-decoration:none;font-size:15.5px;letter-spacing:.04em;box-shadow:0 12px 26px -14px #5a4630aa;transition:background .2s,transform .2s var(--ease)}
-    .again:hover{background:#654c28}
-    .again:active{transform:scale(.97)}
-    .again svg{width:17px;height:17px}
-    .lang button:focus-visible,.again:focus-visible,.print:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+    .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 26px;border-radius:99px;cursor:pointer;
+      background:var(--action);color:#fffaf2;border:1px solid var(--action);text-decoration:none;font-size:15.5px;letter-spacing:.03em;
+      box-shadow:0 12px 26px -14px #5a4630aa;transition:background .2s,transform .2s var(--ease)}
+    .btn[hidden]{display:none}
+    .btn.is-quiet{background:#fffaf2;color:var(--action);border-color:var(--line);box-shadow:none}
+    @media (hover:hover){.btn:hover{background:#654c28}.btn.is-quiet:hover{background:var(--light);border-color:var(--gold)}}
+    .btn:active{transform:scale(.97)}
+    .btn svg{width:18px;height:18px;flex:none}
     .foot{margin:20px 0 0;font-size:13.5px;color:var(--soft)}
 
-    /* Petals drifting down behind everything. */
+    /* ---- One photo, full screen. */
+    .lightbox{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:max(64px,env(safe-area-inset-top)) 14px max(70px,env(safe-area-inset-bottom));
+      background:#2b2219eb;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .35s var(--ease);touch-action:none}
+    .lightbox[hidden]{display:none}
+    .lightbox.is-shown{opacity:1}
+    .lightbox figure{margin:0;max-width:100%;max-height:100%;display:grid;place-items:center}
+    .lightbox img{display:block;max-width:min(100%,720px);max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);width:auto;height:auto;border:8px solid #fffdf8;border-radius:3px;
+      box-shadow:0 30px 80px -20px #000a;transform:scale(.94);transition:transform .45s var(--ease),opacity .25s;user-select:none;-webkit-user-drag:none}
+    .lightbox.is-shown img{transform:scale(1)}
+    .lightbox img.is-swapping{opacity:0}
+    .lb-btn{position:absolute;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;border:1px solid #fffaf255;background:#fffaf21f;color:#fffaf2;cursor:pointer;
+      transition:background .2s,transform .15s}
+    @media (hover:hover){.lb-btn:hover{background:#fffaf238}}
+    .lb-btn:active{transform:scale(.92)}
+    .lb-btn svg{width:22px;height:22px}
+    .lb-close{top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+    .lb-prev{left:max(14px,env(safe-area-inset-left));top:50%;margin-top:-25px}
+    .lb-next{right:max(14px,env(safe-area-inset-right));top:50%;margin-top:-25px}
+    .lb-count{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:0;right:0;margin:0;text-align:center;color:#fffaf2cc;font-size:14px;letter-spacing:.2em}
+
+    /* ---- Petals: a few drifting always, a shower when the seal is pressed. */
     .petals{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
     .petal{position:absolute;top:-6vh;width:var(--s);height:calc(var(--s) * .8);border-radius:80% 0 80% 0;opacity:.55;
       background:linear-gradient(135deg,#fbe9e2,#efc9bd 60%,#e3b2a3);animation:fall var(--d) linear var(--w) infinite}
     @keyframes fall{0%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(var(--sway),55vh) rotate(200deg)}100%{transform:translate(0,112vh) rotate(400deg)}}
+    .spark{position:fixed;z-index:80;width:var(--s);height:calc(var(--s) * .8);margin:calc(var(--s) * -.4) 0 0 calc(var(--s) * -.5);border-radius:80% 0 80% 0;pointer-events:none;
+      background:linear-gradient(135deg,#fdf0ea,#efc9bd 60%,#e0a995);animation:burst 1.5s cubic-bezier(.2,.7,.3,1) forwards}
+    .spark.is-gold{background:linear-gradient(135deg,#f3e2b8,#d6b673)}
+    @keyframes burst{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 90px)) rotate(var(--rot)) scale(1)}}
 
+    /* ======== Each screen ======== */
+    /* Tablet upright: one column, everything a size larger. */
+    :root[data-device=tablet]{--pw:clamp(220px,34vw,290px);--h1:clamp(96px,14vw,128px);--seal:100px;--body:18px;--dear:36px;--from:44px}
+    :root[data-device=tablet] main{max-width:700px}
+    :root[data-device=tablet] .names{font-size:28px}
+    :root[data-device=tablet] .letter{padding:60px 76px 52px}
+
+    /* Two columns: a tablet on its side, a laptop or desktop window wide enough. The photos stay in
+       view on the left while the letter is read on the right. Sizes follow the window's height, so a
+       short laptop screen still fits the whole left side. */
+    @media (min-width:900px) and (min-aspect-ratio:11/10){
+      :root{--pw:min(250px,25vh);--h1:min(108px,12.5vh);--seal:min(86px,9.5vh);--body:17px;--dear:34px;--from:42px}
+      main{max-width:1220px;padding-top:0}
+      .layout{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(36px,5vw,90px);align-items:start}
+      .col-art{position:sticky;top:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:56px 0 24px}
+      .col-letter{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:72px 0 40px}
+      .letter{margin-top:0;width:100%}
+      .stack{margin-top:min(22px,2.5vh)}
+      .rule{margin-top:min(16px,2vh)}
+    }
+    @media (min-width:900px) and (min-aspect-ratio:11/10){
+      :root[data-device=tablet]{--pw:min(270px,26vh);--h1:min(118px,13vh);--body:18px;--dear:36px;--from:44px}
+      :root[data-device=tablet] .letter{padding:54px 64px 46px}
+      :root[data-device=tablet] main{max-width:1220px}
+    }
+    /* A large desktop screen: everything a touch larger again. */
+    :root[data-device=desktop]{--body:18.5px;--dear:38px;--from:48px}
+    @media (min-width:900px) and (min-aspect-ratio:11/10){:root[data-device=desktop]{--pw:min(300px,26vh);--h1:min(130px,13vh);--body:18.5px}}
+    :root[data-device=desktop] .letter{padding:64px 80px 56px}
+
+    /* Phone on its side: two compact columns, the photos left, the letter right. */
+    @media (min-aspect-ratio:13/9) and (max-height:540px){
+      :root{--pw:min(150px,23vh);--h1:min(64px,14vh);--seal:min(48px,11vh);--body:15px;--dear:26px;--from:32px}
+      main{max-width:900px;padding-top:0}
+      .layout{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:start}
+      .col-art{position:sticky;top:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:8px 0}
+      .col-letter{padding:62px 0 24px}
+      .names{font-size:17px}.date{font-size:11px;margin-top:2px}.eyebrow{font-size:11px}
+      .stack{margin-top:8px}.dots{margin-top:2px}.stack-hint{display:none}
+      .rule{display:none}
+      .letter{margin-top:0;padding:30px 30px 26px}
+    }
+    /* Phone upright, small: letter padding eased so lines are not too short. */
     @media (max-width:560px){
       .letter{padding:34px 26px 30px;outline-offset:-9px;
         background:linear-gradient(#fffaf2e6,#fffaf2e6),url('assets/magnolia-suite/paper-flora-left.webp') left top/18.55% auto repeat-y,url('assets/magnolia-suite/paper-flora-right.webp') right top/18.55% auto repeat-y,url('assets/magnolia-suite/paper-plain.webp') center/cover}
-      .print{padding:6px 6px 22px}
-      .print:nth-child(1){--x:-56%}.print:nth-child(3){--x:56%}
+      .actions .btn{width:100%}
     }
+
     @media (prefers-reduced-motion:reduce){
-      .ready .print,.ready .letter,.ready .hero > *{animation:none}
-      .print{transition:none}
+      .ready .print,.ready .letter,.ready .hero > *,.ready .letter .dear,.ready .letter .body,.ready .letter .sign{animation:none}
+      .ready .from{animation:none;clip-path:none}
+      .print,.prints-tilt{transition:none}
       .petals{display:none}
     }
   </style>
 </head>
 <body>
   <div class="petals" aria-hidden="true"></div>
-  <main>
-    <div class="lang" role="group" aria-label="Language / භාෂාව">
-      <button type="button" data-lang="en" lang="en">English</button>
-      <button type="button" data-lang="si" lang="si">සිංහල</button>
+  <div class="lang" role="group" aria-label="Language / භාෂාව">
+    <button type="button" data-lang="en" lang="en">English</button>
+    <button type="button" data-lang="si" lang="si">සිංහල</button>
+  </div>
+
+  <main id="page">
+    <div class="layout">
+      <div class="col-art">
+        <header class="hero">
+          <button type="button" class="seal" id="seal" aria-label="A shower of petals"><img src="assets/materials/brass-seal-monogram-512.webp" alt="" width="92" height="92"></button>
+          <p class="eyebrow" data-say="eyebrow">With love &amp; gratitude</p>
+          <h1 data-say="title">Thank you</h1>
+          <p class="names" data-say="names">Naveen <span class="amp">&amp;</span> Dulanjani</p>
+          <p class="date" data-say="date">7 · December · 2026</p>
+          <div class="rule" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1 15 8 8 15 1 8Z" fill="none" stroke="currentColor"/></svg></div>
+        </header>
+        <section class="stack" aria-label="Photographs of Naveen and Dulanjani">
+          <div class="prints" id="prints">
+            <div class="prints-tilt">
+              <figure class="print" data-slot="front" role="button" tabindex="0"><img src="assets/couple/wedding-main-v1.webp" alt="Naveen and Dulanjani on their wedding day" width="533" height="800" decoding="async" fetchpriority="high" draggable="false"></figure>
+              <figure class="print" data-slot="right" role="button" tabindex="0"><img src="assets/couple/album/album-05.webp" alt="Naveen and Dulanjani at a doorway" width="880" height="1323" decoding="async" draggable="false"></figure>
+              <figure class="print" data-slot="left" role="button" tabindex="0"><img src="assets/couple/album/album-08.webp" alt="Naveen lifting Dulanjani on the lawn" width="880" height="1323" decoding="async" draggable="false"></figure>
+            </div>
+          </div>
+          <div class="dots" id="dots"></div>
+          <p class="stack-hint" id="stack-hint"></p>
+        </section>
+      </div>
+      <div class="col-letter">
+        <article class="letter" aria-live="polite"><div class="inner" id="note"></div></article>
+        <div class="actions">
+          <a class="btn" id="again" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v12H3z"/><path d="m3 7 9 7 9-7"/></svg><span data-say="again">Look back at our invitation</span></a>
+          <button type="button" class="btn is-quiet" id="share" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-say="share">Share this note</span></button>
+        </div>
+        <p class="foot" data-say="foot">Centrium Ballroom, Avenra Gardens, Negombo</p>
+      </div>
     </div>
-    <header class="hero">
-      <img class="seal" src="assets/materials/brass-seal-monogram-512.webp" alt="" width="92" height="92">
-      <p class="eyebrow" data-say="eyebrow">With love &amp; gratitude</p>
-      <h1 data-say="title">Thank you</h1>
-      <p class="names" data-say="names">Naveen <span class="amp">&amp;</span> Dulanjani</p>
-      <p class="date" data-say="date">7 · December · 2026</p>
-      <div class="rule" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1 15 8 8 15 1 8Z" fill="none" stroke="currentColor"/></svg></div>
-    </header>
-
-    <section class="prints" aria-label="Photographs of Naveen and Dulanjani">
-      <figure class="print" tabindex="0"><img src="assets/couple/album/album-08.webp" alt="" width="880" height="1323" decoding="async"></figure>
-      <figure class="print" tabindex="0"><img src="assets/couple/wedding-main-v1.webp" alt="Naveen and Dulanjani on their wedding day" width="533" height="800" decoding="async" fetchpriority="high"></figure>
-      <figure class="print" tabindex="0"><img src="assets/couple/album/album-05.webp" alt="" width="880" height="1323" decoding="async"></figure>
-    </section>
-
-    <article class="letter" aria-live="polite"><div class="inner" id="note"></div></article>
-
-    <a class="again" id="again" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v12H3z"/><path d="m3 7 9 7 9-7"/></svg><span data-say="again">Look back at our invitation</span></a>
-    <p class="foot" data-say="foot">Centrium Ballroom, Avenra Gardens, Negombo</p>
   </main>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photograph" hidden>
+    <figure><img id="lb-img" alt=""></figure>
+    <button type="button" class="lb-btn lb-close" id="lb-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="button" class="lb-btn lb-prev" id="lb-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button type="button" class="lb-btn lb-next" id="lb-next" aria-label="Next photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+    <p class="lb-count" id="lb-count"></p>
+  </div>
+
   <script>
   (()=>{
     'use strict';
@@ -164,7 +314,10 @@
         none:['To everyone who celebrated with us, in person or in spirit: thank you. Your love, your blessings and your kind wishes made our wedding day more beautiful than we ever imagined.',
               'We are so grateful to have each of you in our lives, and we will carry the memories of the 7th of December with us always.'],
         sign:'With all our love and gratitude,',from:'Naveen & Dulanjani',
-        again:'Look back at our invitation',foot:'Centrium Ballroom, Avenra Gardens, Negombo',photos:'Photographs of Naveen and Dulanjani'},
+        again:'Look back at our invitation',share:'Share this note',copied:'Link copied',foot:'Centrium Ballroom, Avenra Gardens, Negombo',
+        photos:'Photographs of Naveen and Dulanjani',tapHint:'Swipe the photos, or tap one to see it larger',clickHint:'Click a photo to see it larger',
+        petals:'A shower of petals',close:'Close',prev:'Previous photo',next:'Next photo',photo:(i,n)=>`Photo ${i} of ${n}`,
+        alts:['Naveen and Dulanjani on their wedding day','Naveen and Dulanjani at a doorway','Naveen lifting Dulanjani on the lawn']},
       si:{eyebrow:'ආදරයෙන් සහ කෘතඥතාවයෙන්',title:'ස්තූතියි',names:'නවීන් <span class="amp">&amp;</span> දුලංජනී',date:'2026 දෙසැම්බර් 7',
         dear:n=>`ආදරණීය ${n},`,all:'අපගේ ආදරණීය පවුලේ සැමට සහ මිතුරන්ට,',
         yes:['දෙසැම්බර් 7 වැනිදා අප සමඟ එක්වීම ගැන ඔබට බොහොම ස්තූතියි. ඔබගේ පැමිණීම, සිනහව සහ ආශීර්වාද අපගේ විවාහ දිනය අප සිතුවාටත් වඩා සුන්දර කළේය.',
@@ -176,44 +329,178 @@
         none:['පැමිණ හෝ හදවතින් අප සමඟ සැමරූ ඔබ සැමට බොහොම ස්තූතියි. ඔබගේ ආදරය, ආශීර්වාද සහ සුබ පැතුම් අපගේ විවාහ දිනය අප සිතුවාටත් වඩා සුන්දර කළේය.',
               'ඔබ සැම අපගේ ජීවිතයේ සිටීම ගැන අපි ඉතා කෘතඥ වෙමු. දෙසැම්බර් 7 වැනිදා මතකයන් අපි සදාකාලිකව හදවතින් රැගෙන යන්නෙමු.'],
         sign:'අපගේ මුළු හදවතින්ම ආදරයෙන් සහ කෘතඥතාවයෙන්,',from:'නවීන් සහ දුලංජනී',
-        again:'අපගේ ආරාධනාව නැවත බලන්න',foot:'සෙන්ට්‍රියම් බෝල් රූම්, ඇවෙන්රා ගාර්ඩ්න්ස්, මීගමුව',photos:'නවීන් සහ දුලංජනීගේ ඡායාරූප'}
+        again:'අපගේ ආරාධනාව නැවත බලන්න',share:'මෙම සටහන බෙදාගන්න',copied:'සබැඳිය පිටපත් කළා',foot:'සෙන්ට්‍රියම් බෝල් රූම්, ඇවෙන්රා ගාර්ඩ්න්ස්, මීගමුව',
+        photos:'නවීන් සහ දුලංජනීගේ ඡායාරූප',tapHint:'ඡායාරූප ස්වයිප් කරන්න, නැතහොත් විශාලව බැලීමට එකක් ස්පර්ශ කරන්න',clickHint:'විශාලව බැලීමට ඡායාරූපයක් ක්ලික් කරන්න',
+        petals:'මල් පෙති වැස්සක්',close:'වසන්න',prev:'පෙර ඡායාරූපය',next:'ඊළඟ ඡායාරූපය',photo:(i,n)=>`ඡායාරූප ${n}න් ${i}`,
+        alts:['විවාහ දිනයේ නවීන් සහ දුලංජනී','දොරටුවක් අසල නවීන් සහ දුලංජනී','තණතීරුවේ දුලංජනී ඔසවන නවීන්']}
     };
-    const me=(()=>{try{return JSON.parse(document.getElementById('invite-data').textContent)}catch{return null}})()||{};
+    const $=id=>document.getElementById(id);
+    const me=(()=>{try{return JSON.parse($('invite-data').textContent)}catch{return null}})()||{};
     const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const note=document.getElementById('note');
-    // Their own invitation, or the plain one.
-    document.getElementById('again').href=me.link||'/';
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mouse=()=>matchMedia('(hover:hover) and (pointer:fine)').matches;
+    const root=document.documentElement,note=$('note');
+    $('again').href=me.link||'/';
     let lang='en';try{const l=localStorage.getItem('nd-language');if(l==='si'||l==='en')lang=l;}catch{}
+
+    // ---------------------------------------------------------------- Words
     const paint=()=>{
       const S=SAID[lang];
-      document.documentElement.lang=lang;
+      root.lang=lang;
       document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
       document.querySelectorAll('[data-say]').forEach(el=>{el.innerHTML=S[el.dataset.say];});
-      document.querySelector('.prints').setAttribute('aria-label',S.photos);
       const name=lang==='si'&&me.nameSi?me.nameSi:me.name;
+      $('stack-hint').textContent=mouse()?S.clickHint:S.tapHint;
+      $('seal').setAttribute('aria-label',S.petals);
+      document.querySelector('.stack').setAttribute('aria-label',S.photos);
+      prints.forEach((p,i)=>p.querySelector('img').alt=S.alts[i]);
+      $('lb-close').setAttribute('aria-label',S.close);$('lb-prev').setAttribute('aria-label',S.prev);$('lb-next').setAttribute('aria-label',S.next);
       // A guest who answered gets the words for their answer; everyone else the words for all.
       const words=name&&(me.came==='yes'||me.came==='no')?S[me.came]:S.none;
-      note.innerHTML=`<p class="dear">${esc(name?S.dear(name):S.all)}</p>`
-        +words.map(p=>`<p class="body">${esc(p)}</p>`).join('')
-        +`<p class="sign">${esc(S.sign)}<span class="from">${esc(S.from)}</span></p>`;
+      let i=0;
+      note.innerHTML=`<p class="dear" style="--i:${i++}">${esc(name?S.dear(name):S.all)}</p>`
+        +words.map(p=>`<p class="body" style="--i:${i++}">${esc(p)}</p>`).join('')
+        +`<p class="sign" style="--i:${i}">${esc(S.sign)}<span class="from" style="--i:${i}">${esc(S.from)}</span></p>`;
+      dots();
+      if(lb.open)lbShow(lb.at,false);
     };
-    paint();
-    document.querySelector('.lang').addEventListener('click',e=>{
-      const b=e.target.closest('button');if(!b||b.dataset.lang===lang)return;
-      lang=b.dataset.lang;try{localStorage.setItem('nd-language',lang);}catch{}paint();
-    });
-    // Tapping a print lifts it to the top of the pile.
-    const prints=[...document.querySelectorAll('.print')];
-    const lift=p=>{prints.forEach(x=>x.classList.toggle('is-top',x===p));};
-    prints.forEach(p=>{p.addEventListener('click',()=>lift(p));p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();lift(p);}});});
-    requestAnimationFrame(()=>document.body.classList.add('ready'));
-    // A few petals, fewer on a small screen.
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+
+    const lock=on=>root.classList.toggle('is-locked',on);
+
+    // ---------------------------------------------------------------- Petals
+    const burst=(x,y,n=18)=>{
+      if(still)return;
+      for(let k=0;k<n;k++){
+        const s=document.createElement('span'),a=Math.random()*Math.PI*2,d=70+Math.random()*150;
+        s.className='spark'+(k%4===0?' is-gold':'');
+        s.style.cssText=`left:${x}px;top:${y}px;--s:${8+Math.random()*10}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-40}px;--rot:${Math.random()*540-270}deg;animation-delay:${Math.random()*.12}s`;
+        document.body.appendChild(s);setTimeout(()=>s.remove(),1800);
+      }
+    };
+    $('seal').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,24);});
+    if(!still){
       const box=document.querySelector('.petals'),n=innerWidth<600?10:18;let h='';
       for(let i=0;i<n;i++){const r=Math.random;
         h+=`<span class="petal" style="left:${(r()*100).toFixed(1)}%;--s:${(9+r()*9).toFixed(1)}px;--d:${(11+r()*10).toFixed(1)}s;--w:${(-r()*20).toFixed(1)}s;--sway:${(r()*80-40).toFixed(0)}px"></span>`;}
       box.innerHTML=h;
     }
+
+    // ---------------------------------------------------------------- The pile of prints
+    const stack=$('prints'),tilt=stack.querySelector('.prints-tilt'),prints=[...stack.querySelectorAll('.print')];
+    // order[0] is in front, order[1] on the right, order[2] on the left.
+    let order=[0,1,2];
+    const SLOTS=['front','right','left'];
+    const place=()=>{order.forEach((p,k)=>{prints[p].dataset.slot=SLOTS[k];prints[p].style.removeProperty('--drag');prints[p].style.removeProperty('--dragr');});dots();};
+    const next=()=>{order.push(order.shift());place();};
+    const prev=()=>{order.unshift(order.pop());place();};
+    const toFront=p=>{while(order[0]!==p)next();};
+    const dots=()=>{
+      const S=SAID[lang],box=$('dots');
+      box.innerHTML=prints.map((_,i)=>`<button type="button" data-i="${i}" aria-label="${esc(S.photo(i+1,prints.length))}" aria-current="${order[0]===i}"></button>`).join('');
+    };
+    $('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b)toFront(+b.dataset.i);});
+    // Tap or click: a print behind comes to the front; the front one opens full screen.
+    const choose=p=>{if(order[0]===p)lbOpen(p);else toFront(p);};
+    prints.forEach((p,i)=>p.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(i);}
+      else if(e.key==='ArrowRight'){e.preventDefault();next();prints[order[0]].focus();}
+      else if(e.key==='ArrowLeft'){e.preventDefault();prev();prints[order[0]].focus();}
+    }));
+    // Swipe (or drag with the mouse): the front print follows the finger, and a long enough swipe
+    // sends it to the back of the pile. A short touch is a tap.
+    let drag=null;
+    stack.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      drag={x:e.clientX,y:e.clientY,dx:0,id:e.pointerId,target:e.target.closest('.print'),moved:false};
+    });
+    stack.addEventListener('pointermove',e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      drag.dx=e.clientX-drag.x;
+      const dy=e.clientY-drag.y;
+      if(!drag.moved&&Math.abs(drag.dx)>8&&Math.abs(drag.dx)>Math.abs(dy)){drag.moved=true;stack.classList.add('is-dragging');try{stack.setPointerCapture(e.pointerId)}catch{}}
+      if(drag.moved){const f=prints[order[0]];f.style.setProperty('--drag',drag.dx+'px');f.style.setProperty('--dragr',(drag.dx/18)+'deg');}
+    });
+    const end=e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const d=drag;drag=null;stack.classList.remove('is-dragging');
+      if(d.moved){if(d.dx<-50)next();else if(d.dx>50)prev();else place();}
+      else if(d.target&&e.type==='pointerup')choose(prints.indexOf(d.target));
+    };
+    stack.addEventListener('pointerup',end);stack.addEventListener('pointercancel',end);
+    // With a mouse, the pile leans gently towards the pointer.
+    if(!still){
+      stack.addEventListener('pointermove',e=>{
+        if(e.pointerType!=='mouse'||drag)return;
+        const r=stack.getBoundingClientRect();
+        tilt.style.setProperty('--tx',((e.clientX-r.left)/r.width*2-1).toFixed(3));
+        tilt.style.setProperty('--ty',((e.clientY-r.top)/r.height*2-1).toFixed(3));
+      });
+      stack.addEventListener('pointerleave',()=>{tilt.style.setProperty('--tx',0);tilt.style.setProperty('--ty',0);});
+    }
+
+    // ---------------------------------------------------------------- One photo, full screen
+    const lb={open:false,at:0,from:null},box=$('lightbox'),img=$('lb-img');
+    const lbShow=(i,fade=true)=>{
+      lb.at=(i+prints.length)%prints.length;
+      const src=prints[lb.at].querySelector('img');
+      const put=()=>{img.src=src.getAttribute('src');img.alt=src.alt;img.classList.remove('is-swapping');};
+      if(fade&&!still){img.classList.add('is-swapping');setTimeout(put,180);}else put();
+      $('lb-count').textContent=`${lb.at+1} / ${prints.length}`;
+      box.setAttribute('aria-label',SAID[lang].photo(lb.at+1,prints.length));
+    };
+    const lbOpen=i=>{
+      lb.open=true;lb.from=document.activeElement;lbShow(i,false);box.hidden=false;lock(true);
+      requestAnimationFrame(()=>box.classList.add('is-shown'));$('lb-close').focus();
+    };
+    const lbClose=()=>{
+      if(!lb.open)return;lb.open=false;box.classList.remove('is-shown');lock(false);
+      toFront(lb.at);
+      setTimeout(()=>{box.hidden=true;},still?0:350);
+      try{(lb.from||prints[order[0]]).focus({preventScroll:true})}catch{}
+    };
+    $('lb-close').addEventListener('click',lbClose);
+    $('lb-prev').addEventListener('click',()=>lbShow(lb.at-1));
+    $('lb-next').addEventListener('click',()=>lbShow(lb.at+1));
+    box.addEventListener('click',e=>{if(e.target===box||e.target.tagName==='FIGURE')lbClose();});
+    addEventListener('keydown',e=>{
+      if(!lb.open)return;
+      if(e.key==='Escape')lbClose();
+      else if(e.key==='ArrowRight')lbShow(lb.at+1);
+      else if(e.key==='ArrowLeft')lbShow(lb.at-1);
+      else if(e.key==='Tab'){ // keep the keyboard inside the photo view
+        const f=[$('lb-close'),$('lb-prev'),$('lb-next')],k=f.indexOf(document.activeElement);
+        e.preventDefault();f[(k+(e.shiftKey?-1:1)+f.length)%f.length].focus();
+      }
+    });
+    let sw=null;
+    box.addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY};});
+    box.addEventListener('pointerup',e=>{
+      if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;
+      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))lbShow(lb.at+(dx<0?1:-1));
+      else if(dy>90&&Math.abs(dy)>Math.abs(dx))lbClose();
+    });
+
+    // ---------------------------------------------------------------- Share (the note for everyone only)
+    // A guest's own note carries their name, so only the plain link offers to be passed on.
+    if(!me.name){
+      const share=$('share');share.hidden=false;
+      share.addEventListener('click',async()=>{
+        const url=location.origin+'/thank-you',S=SAID[lang];
+        if(navigator.share){try{await navigator.share({title:'Thank you · Naveen & Dulanjani',url});}catch{}return;}
+        try{await navigator.clipboard.writeText(url);}catch{window.prompt('',url);return;}
+        const w=share.querySelector('span');w.textContent=S.copied;setTimeout(()=>{w.textContent=SAID[lang].share;},1800);
+      });
+    }
+
+    // ---------------------------------------------------------------- Language
+    document.querySelector('.lang').addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b||b.dataset.lang===lang)return;
+      lang=b.dataset.lang;try{localStorage.setItem('nd-language',lang);}catch{}paint();
+    });
+    place();
+    paint();
+    // The note comes in as the page opens: the heading, the prints dealt onto the table, the letter.
+    requestAnimationFrame(()=>document.body.classList.add('ready'));
   })();
   </script>
 </body>
