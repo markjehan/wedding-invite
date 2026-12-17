@@ -11,7 +11,7 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Thank you, from Naveen &amp; Dulanjani">
   <meta property="og:description" content="A little thank-you note from us, with love.">
-  <meta property="og:image" content="assets/couple/thank-you-card-v1.jpg">
+  <meta property="og:image" content="assets/couple/thank-you-card-v2.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -60,14 +60,14 @@
     .rule::after{transform:scaleX(-1)}
     .rule svg{width:14px;height:14px}
 
-    /* Three prints from the pre-shoot, dealt onto the table and fanned. */
-    .prints{position:relative;height:clamp(270px,72vw,400px);margin:26px auto 8px;max-width:560px}
+    /* Their wedding-day photograph in front, two pre-shoot prints fanned behind it. */
+    .prints{position:relative;height:clamp(320px,88vw,470px);margin:26px auto 8px;max-width:560px}
     .print{position:absolute;left:50%;top:50%;width:clamp(150px,40vw,222px);margin:0;padding:8px 8px 30px;background:#fffdf8;border-radius:3px;
       box-shadow:0 1px 1px #5a46301a,0 18px 36px -14px #5a463059;
       transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r));transition:transform .7s var(--ease),box-shadow .4s;cursor:pointer;-webkit-tap-highlight-color:transparent}
     .print img{display:block;width:100%;aspect-ratio:880/1323;height:auto;object-fit:cover;border-radius:1px;background:#e9dfcd}
     .print:nth-child(1){--x:-62%;--y:4%;--r:-8deg;z-index:1}
-    .print:nth-child(2){--x:0%;--y:-3%;--r:1.5deg;z-index:3}
+    .print:nth-child(2){--x:0%;--y:-3%;--r:1.5deg;z-index:3;width:clamp(180px,50vw,270px)}
     .print:nth-child(3){--x:62%;--y:5%;--r:7deg;z-index:2}
     .print.is-top{z-index:4;box-shadow:0 1px 1px #5a46301a,0 26px 46px -14px #5a463070}
     @media (hover:hover){.print:hover{transform:translate(-50%,-50%) translate(var(--x),calc(var(--y) - 10px)) rotate(var(--r))}}
@@ -138,7 +138,7 @@
 
     <section class="prints" aria-label="Photographs of Naveen and Dulanjani">
       <figure class="print" tabindex="0"><img src="assets/couple/album/album-08.webp" alt="" width="880" height="1323" decoding="async"></figure>
-      <figure class="print" tabindex="0"><img src="assets/couple/album/album-02.webp" alt="" width="880" height="1323" decoding="async"></figure>
+      <figure class="print" tabindex="0"><img src="assets/couple/wedding-main-v1.webp" alt="Naveen and Dulanjani on their wedding day" width="533" height="800" decoding="async" fetchpriority="high"></figure>
       <figure class="print" tabindex="0"><img src="assets/couple/album/album-05.webp" alt="" width="880" height="1323" decoding="async"></figure>
     </section>
 

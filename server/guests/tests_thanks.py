@@ -22,7 +22,7 @@ class ThankYouNoteTests(TestCase):
     def test_the_plain_link_thanks_everyone(self):
         response = self.client.get('/thank-you')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'thank-you-card-v1.jpg')
+        self.assertContains(response, 'thank-you-card-v2.jpg')
         self.assertEqual(data_of(response), {'mode': 'thanks'})
         self.assertEqual(self.client.get('/thank-you/').status_code, 200)
 
@@ -46,7 +46,7 @@ class ThankYouNoteTests(TestCase):
         self.assertNotIn('came', data)
 
     def test_the_card_picture_is_published(self):
-        self.assertEqual(self.client.get('/assets/couple/thank-you-card-v1.jpg').status_code, 200)
+        self.assertEqual(self.client.get('/assets/couple/thank-you-card-v2.jpg').status_code, 200)
 
 
 class ThankYouPageTests(TestCase):
